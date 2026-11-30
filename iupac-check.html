@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>有機化合物 IUPAC命名ドリル</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #ffffff;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-chem {
+      font-family: 'JetBrains Mono', 'Inter', monospace;
+    }
+    .chip-btn {
+      transition: transform 0.08s ease, background-color 0.1s ease, border-color 0.1s ease;
+    }
+    .chip-btn:active {
+      transform: translateY(1px);
+    }
+    svg text {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-slate-900 py-5 px-3 sm:py-8 sm:px-5">
+  <div class="max-w-[860px] mx-auto space-y-4">
+
+    <!-- 1. ヘッダー -->
+    <header class="border border-[#e5e7eb] rounded-xl p-4 sm:p-5 bg-white space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">有機化合物 IUPAC命名</h1>
+          <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold tracking-wide">C1–C10</span>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-500">
+          <div>連続 <span id="stat-streak" class="font-semibold text-slate-900">0</span></div>
+          <span class="text-slate-300">|</span>
+          <div>正答率 <span id="stat-rate" class="font-semibold text-slate-900">-</span> <span id="stat-count" class="text-slate-400">(0/0)</span></div>
+        </div>
+      </div>
+
+      <!-- 3つのコンパクト切替コントロール -->
+      <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 text-xs">
+        <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5" role="group" aria-label="難易度">
+          <button data-level="hs_basic" class="level-btn px-2.5 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm">高校・基礎</button>
+          <button data-level="hs_std" class="level-btn px-2.5 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900">高校・標準</button>
+          <button data-level="uni_intro" class="level-btn px-2.5 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900">大学・入門</button>
+        </div>
+
+        <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5" role="group" aria-label="入力モード">
+          <button data-mode="auto" class="mode-btn px-2.5 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm">補完ON（英字合体）</button>
+          <button data-mode="free" class="mode-btn px-2.5 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900">補完OFF（自由入力）</button>
+        </div>
+
+        <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5 sm:ml-auto" role="group" aria-label="構造式スタイル">
+          <button data-style="skeletal" class="style-btn px-2.5 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm">骨格構造式</button>
+          <button data-style="explicit" class="style-btn px-2.5 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900">CH明示</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 構造式キャンバス -->
+    <section class="border border-[#e5e7eb] rounded-xl p-4 sm:p-5 bg-white">
+      <div class="flex items-center justify-between mb-1">
+        <span id="problem-tag" class="text-xs font-medium text-slate-500">鎖状化合物</span>
+        <button id="btn-skip" type="button" class="text-xs text-slate-500 hover:text-slate-900 px-2 py-1 rounded-md hover:bg-slate-100 transition-colors">
+          別の問題 ↻
+        </button>
+      </div>
+      <div id="svg-container" class="w-full h-[240px] sm:h-[280px] flex items-center justify-center overflow-hidden">
+        <!-- SVG描画 -->
+      </div>
+      <div id="overlay-legend" class="hidden text-center text-xs text-[#2563eb] font-medium mt-1">
+        青色の結合＝主鎖 ／ 丸数字＝正しい位置番号
+      </div>
+    </section>
+
+    <!-- 3. 入力エリア -->
+    <section id="input-section" class="border border-[#e5e7eb] rounded-xl p-4 sm:p-5 bg-white space-y-3.5">
+
+      <!-- モードA：補完ON（英字自動合体＋7色カラー連結） -->
+      <div id="auto-ui" class="space-y-3.5">
+        <!-- 色分け連結プレビュー -->
+        <div class="flex items-stretch gap-2">
+          <div id="combined-preview" class="flex-1 min-h-[56px] px-4 py-3 bg-slate-50/70 border border-[#e5e7eb] rounded-xl flex items-center flex-wrap">
+            <span class="text-slate-400 text-sm">英字・数字をタイプまたはチップ選択（例: 2-methylpentane → 自動分割・色分け合体）</span>
+          </div>
+          <button id="btn-backspace" type="button" class="px-3.5 text-sm font-medium text-slate-600 bg-white border border-[#e5e7eb] rounded-xl hover:bg-slate-50 hover:text-slate-900" title="直前のパーツを削除">
+            ⌫
+          </button>
+          <button id="btn-clear" type="button" class="px-3.5 text-xs font-medium text-slate-600 bg-white border border-[#e5e7eb] rounded-xl hover:bg-slate-50 hover:text-slate-900" title="すべて消去">
+            クリア
+          </button>
+        </div>
+
+        <!-- 英字タイピング入力欄 -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <input
+              id="auto-input"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="連続タイプOK（例: ethane, but-2-en-1-ol / Tab・Space・Enterで確定 / 空Enterで解答）"
+              class="flex-1 px-3.5 py-2.5 text-sm sm:text-base font-chem bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
+            />
+            <button id="btn-submit-auto" type="button" class="px-5 py-2.5 text-sm font-semibold text-white bg-[#2563eb] rounded-xl hover:bg-blue-700 transition-colors whitespace-nowrap">
+              解答する
+            </button>
+          </div>
+
+          <!-- インライン補完候補バー -->
+          <div id="inline-suggestions" class="hidden flex items-center flex-wrap gap-1.5 px-0.5"></div>
+        </div>
+
+        <!-- 語彙チップ一覧（7カテゴリ色分け＋表示トグル） -->
+        <div class="pt-2.5 border-t border-slate-100 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium">
+              <span class="text-[#d97706]">●立体</span>
+              <span class="text-[#475569]">●位置</span>
+              <span class="text-[#0d9488]">●倍数</span>
+              <span class="text-[#7c3aed]">●置換基</span>
+              <span class="text-[#2563eb]">●主鎖・環</span>
+              <span class="text-[#059669]">●結合</span>
+              <span class="text-[#e11d48]">●主官能基</span>
+            </div>
+            <button id="btn-toggle-chips" type="button" class="text-xs font-medium text-slate-600 hover:text-[#2563eb] px-2 py-1 rounded-md hover:bg-slate-100 transition-colors">
+              語彙チップを隠す
+            </button>
+          </div>
+          <div id="vocab-chips" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- モードB：補完OFF（自由入力＋正規化） -->
+      <div id="free-ui" class="hidden space-y-2.5">
+        <div class="flex items-center gap-2">
+          <input
+            id="free-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="英語または日本語で化合物名を入力（例: butan-1-ol / 1-ブタノール / acetic acid）"
+            class="flex-1 px-3.5 py-2.5 text-sm sm:text-base bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15"
+          />
+          <button id="btn-submit-free" type="button" class="px-5 py-2.5 text-sm font-semibold text-white bg-[#2563eb] rounded-xl hover:bg-blue-700 transition-colors whitespace-nowrap">
+            解答する
+          </button>
+        </div>
+        <p class="text-xs text-slate-500">
+          英語・カタカナ・ひらがな・旧IUPAC記法・慣用名・o/m/p表記・自明な1の省略を自動正規化して採点します。
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. 解答・フィードバックエリア -->
+    <section id="result-section" class="hidden border border-[#e5e7eb] rounded-xl p-4 sm:p-5 bg-white space-y-4">
+      <!-- 判定バナー -->
+      <div id="result-banner" class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border">
+        <div class="space-y-0.5">
+          <div id="result-status" class="text-base font-bold"></div>
+          <div id="result-user-norm" class="text-xs opacity-85"></div>
+        </div>
+        <button id="btn-next" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors">
+          次の問題へ (Enter) →
+        </button>
+      </div>
+
+      <!-- 必須情報表示（英語PIN色分け・日本語PIN・別表記/慣用名・分子式） -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="p-3.5 bg-slate-50/70 rounded-xl border border-[#e5e7eb]">
+          <div class="text-xs text-slate-500 mb-1">英語 PIN（構造色分け）</div>
+          <div id="ans-pin-en" class="text-base sm:text-lg font-bold font-chem break-all leading-snug"></div>
+        </div>
+        <div class="p-3.5 bg-slate-50/70 rounded-xl border border-[#e5e7eb]">
+          <div class="text-xs text-slate-500 mb-1">日本語 PIN</div>
+          <div id="ans-pin-ja" class="text-base sm:text-lg font-bold text-slate-900 break-words leading-snug"></div>
+        </div>
+        <div class="p-3.5 bg-slate-50/70 rounded-xl border border-[#e5e7eb] sm:col-span-2">
+          <div class="text-xs text-slate-500 mb-1">その他の書き方・慣用名</div>
+          <div id="ans-alts" class="text-sm font-medium text-slate-800 leading-relaxed"></div>
+        </div>
+        <div class="p-3.5 bg-slate-50/70 rounded-xl border border-[#e5e7eb] sm:col-span-2 flex items-center justify-between">
+          <span class="text-xs text-slate-500">分子式</span>
+          <span id="ans-formula" class="text-base font-semibold font-chem text-slate-900"></span>
+        </div>
+      </div>
+
+      <!-- 不正解理由の自動診断 -->
+      <div id="diagnosis-box" class="hidden p-4 bg-red-50/60 border border-red-200 rounded-xl space-y-2">
+        <div class="text-xs font-bold text-red-800">不正解の理由・診断ポイント</div>
+        <ul id="diagnosis-list" class="list-disc list-inside text-xs sm:text-sm text-red-900 space-y-1 leading-relaxed"></ul>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 7カテゴリ形態素辞書・カラー定義・C1〜C10定数
+    // =========================================================================
+    const CAT_STYLE = {
+      stereo: { label: '立体',     color: '#d97706', textCls: 'text-[#d97706]', chipCls: 'text-[#d97706] bg-amber-50/70 border-amber-200 hover:bg-amber-100/70' },
+      num:    { label: '位置番号', color: '#475569', textCls: 'text-[#475569]', chipCls: 'text-[#475569] bg-slate-100/80 border-slate-200 hover:bg-slate-200/70' },
+      mult:   { label: '倍数',     color: '#0d9488', textCls: 'text-[#0d9488]', chipCls: 'text-[#0d9488] bg-teal-50/70 border-teal-200 hover:bg-teal-100/70' },
+      sub:    { label: '置換基',   color: '#7c3aed', textCls: 'text-[#7c3aed]', chipCls: 'text-[#7c3aed] bg-violet-50/70 border-violet-200 hover:bg-violet-100/70' },
+      stem:   { label: '主鎖・環', color: '#2563eb', textCls: 'text-[#2563eb]', chipCls: 'text-[#2563eb] bg-blue-50/70 border-blue-200 hover:bg-blue-100/70' },
+      bond:   { label: '結合',     color: '#059669', textCls: 'text-[#059669]', chipCls: 'text-[#059669] bg-emerald-50/70 border-emerald-200 hover:bg-emerald-100/70' },
+      suffix: { label: '主官能基', color: '#e11d48', textCls: 'text-[#e11d48]', chipCls: 'text-[#e11d48] bg-rose-50/70 border-rose-200 hover:bg-rose-100/70' }
+    };
+
+    // 純粋な形態素パーツのみ（methane, ethane 等の完成形は完全排除）
+    const VOCAB_CATEGORIES = [
+      { cat: 'stereo', items: ['(R)', '(S)', '(E)', '(Z)', 'cis', 'trans', 'o', 'm', 'p'] },
+      { cat: 'num',    items: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
+      { cat: 'mult',   items: ['di', 'tri', 'tetra'] },
+      { cat: 'sub',    items: ['methyl', 'ethyl', 'propyl', 'isopropyl', 'fluoro', 'chloro', 'bromo', 'iodo', 'hydroxy', 'oxo', 'amino', 'nitro', 'methoxy', 'sulfanyl', 'phenyl', 'cyano'] },
+      { cat: 'stem',   items: ['cyclo', 'meth', 'eth', 'prop', 'but', 'pent', 'hex', 'hept', 'oct', 'non', 'dec', 'benzene'] },
+      { cat: 'bond',   items: ['an', 'en', 'yn'] },
+      { cat: 'suffix', items: ['ol', 'al', 'one', 'oic acid', 'amine', 'nitrile', 'thiol'] }
+    ];
+
+    // 高速ルックアップ用フラット辞書
+    const MASTER_TOKENS = [];
+    const TOKEN_CAT_MAP = new Map();
+    for (const grp of VOCAB_CATEGORIES) {
+      for (const val of grp.items) {
+        MASTER_TOKENS.push({ val, cat: grp.cat, lower: val.toLowerCase() });
+        TOKEN_CAT_MAP.set(val, grp.cat);
+      }
+    }
+
+    // C1〜C10 日本語・英語テーブル
+    const ALKANE_JA      = ['', 'メタン', 'エタン', 'プロパン', 'ブタン', 'ペンタン', 'ヘキサン', 'ヘプタン', 'オクタン', 'ノナン', 'デカン'];
+    const ALKANE_STEM_JA = ['', 'メタ',   'エタ',   'プロパ',   'ブト',   'ペント',   'ヘキス',   'ヘプト',   'オクト',   'ノン',   'デク'];
+    const ALKANE_NOL_JA  = ['', 'メタ',   'エタ',   'プロパ',   'ブタ',   'ペンタ',   'ヘキサ',   'ヘプタ',   'オクタ',   'ノナ',   'デカ'];
+    const ALKENE_OLD_JA  = ['', '',       'エテン', 'プロペン', 'ブテン', 'ペンテン', 'ヘキセン', 'ヘプテン', 'オクテン', 'ノネン', 'デセン'];
+    const ALKYNE_OLD_JA  = ['', '',       'エチン', 'プロピン', 'ブチン', 'ペンチン', 'ヘキシン', 'ヘプチン', 'オクチン', 'ノニン', 'デシン'];
+    const ALKANE_EN      = ['', 'methane', 'ethane', 'propane', 'butane', 'pentane', 'hexane', 'heptane', 'octane', 'nonane', 'decane'];
+    const ALKANE_STEM_EN = ['', 'meth',    'eth',    'prop',    'but',    'pent',    'hex',    'hept',    'oct',    'non',    'dec'];
+    const MULT_JA        = ['', '', 'ジ', 'トリ', 'テトラ', 'ペンタ'];
+    const MULT_EN        = ['', '', 'di', 'tri', 'tetra', 'penta'];
+
+    // 主官能基優先順位（IUPAC規則：数値が小さいほど高優先）
+    const FG_INFO = {
+      COOH: { prio: 1, jaSuffix: '酸',       enSuffix: 'oic acid', jaPrefix: 'カルボキシ', enPrefix: 'carboxy', terminal: true,  atoms: { C: 1, O: 2, H: 1 } },
+      CN:   { prio: 2, jaSuffix: 'ニトリル', enSuffix: 'nitrile',  jaPrefix: 'シアノ',     enPrefix: 'cyano',   terminal: true,  atoms: { C: 1, N: 1 } },
+      CHO:  { prio: 3, jaSuffix: 'アール',   enSuffix: 'al',       jaPrefix: 'ホルミル',   enPrefix: 'formyl',  terminal: true,  atoms: { C: 1, O: 1, H: 1 } },
+      CO:   { prio: 4, jaSuffix: 'オン',     enSuffix: 'one',      jaPrefix: 'オキソ',     enPrefix: 'oxo',     terminal: false, atoms: { O: 1 } },
+      OH:   { prio: 5, jaSuffix: 'オール',   enSuffix: 'ol',       jaPrefix: 'ヒドロキシ', enPrefix: 'hydroxy', terminal: false, atoms: { O: 1, H: 1 } },
+      SH:   { prio: 6, jaSuffix: 'チオール', enSuffix: 'thiol',    jaPrefix: 'スルファニル', enPrefix: 'sulfanyl', terminal: false, atoms: { S: 1, H: 1 } },
+      NH2:  { prio: 7, jaSuffix: 'アミン',   enSuffix: 'amine',    jaPrefix: 'アミノ',     enPrefix: 'amino',   terminal: false, atoms: { N: 1, H: 2 } }
+    };
+
+    // 置換基辞書
+    const SUB_INFO = {
+      methyl:    { ja: 'メチル',       en: 'methyl',    alpha: 'methyl',    atoms: { C: 1, H: 3 }, cip: [6, 1, 1, 1] },
+      ethyl:     { ja: 'エチル',       en: 'ethyl',     alpha: 'ethyl',     atoms: { C: 2, H: 5 }, cip: [6, 6, 1, 1] },
+      propyl:    { ja: 'プロピル',     en: 'propyl',    alpha: 'propyl',    atoms: { C: 3, H: 7 }, cip: [6, 6, 1, 1, 6] },
+      isopropyl: { ja: 'イソプロピル', en: 'isopropyl', alpha: 'isopropyl', atoms: { C: 3, H: 7 }, cip: [6, 6, 6, 1] },
+      fluoro:    { ja: 'フルオロ',     en: 'fluoro',    alpha: 'fluoro',    atoms: { F: 1 },       cip: [9] },
+      chloro:    { ja: 'クロロ',       en: 'chloro',    alpha: 'chloro',    atoms: { Cl: 1 },      cip: [17] },
+      bromo:     { ja: 'ブロモ',       en: 'bromo',     alpha: 'bromo',     atoms: { Br: 1 },      cip: [35] },
+      iodo:      { ja: 'ヨード',       en: 'iodo',      alpha: 'iodo',      atoms: { I: 1 },       cip: [53] },
+      hydroxy:   { ja: 'ヒドロキシ',   en: 'hydroxy',   alpha: 'hydroxy',   atoms: { O: 1, H: 1 }, cip: [8, 1] },
+      oxo:       { ja: 'オキソ',       en: 'oxo',       alpha: 'oxo',       atoms: { O: 1 },       cip: [8, 8] },
+      amino:     { ja: 'アミノ',       en: 'amino',     alpha: 'amino',     atoms: { N: 1, H: 2 }, cip: [7, 1, 1] },
+      nitro:     { ja: 'ニトロ',       en: 'nitro',     alpha: 'nitro',     atoms: { N: 1, O: 2 }, cip: [7, 8, 8, 8] },
+      methoxy:   { ja: 'メトキシ',     en: 'methoxy',   alpha: 'methoxy',   atoms: { C: 1, H: 3, O: 1 }, cip: [8, 6] },
+      sulfanyl:  { ja: 'スルファニル', en: 'sulfanyl',  alpha: 'sulfanyl',  atoms: { S: 1, H: 1 }, cip: [16, 1] },
+      phenyl:    { ja: 'フェニル',     en: 'phenyl',    alpha: 'phenyl',    atoms: { C: 6, H: 5 }, cip: [6, 6, 6, 6] },
+      cyano:     { ja: 'シアノ',       en: 'cyano',     alpha: 'cyano',     atoms: { C: 1, N: 1 }, cip: [6, 7, 7, 7] }
+    };
+
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const shuffle = (arr) => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    function cmpArr(a, b) {
+      const len = Math.min(a.length, b.length);
+      for (let i = 0; i < len; i++) if (a[i] !== b[i]) return a[i] - b[i];
+      return a.length - b.length;
+    }
+
+    function formatFormula(counts) {
+      let html = '';
+      if (counts.C) html += `C${counts.C > 1 ? `<sub>${counts.C}</sub>` : ''}`;
+      if (counts.H) html += `H${counts.H > 1 ? `<sub>${counts.H}</sub>` : ''}`;
+      const others = Object.keys(counts).filter(k => k !== 'C' && k !== 'H' && counts[k] > 0).sort();
+      for (const el of others) html += `${el}${counts[el] > 1 ? `<sub>${counts[el]}</sub>` : ''}`;
+      return html;
+    }
+
+    // =========================================================================
+    // 2. 7カテゴリ自動合体＆IUPAC末尾 'e' 整形・色分けレンダリングエンジン
+    // =========================================================================
+    const VOWEL_START_RE = /^[aeiouy]/i;
+
+    /**
+     * トークン配列 [{val, cat}] を IUPAC規則通りに結合し、色付きセグメント配列 [{text, cat}] を返す。
+     * 例：
+     *  [eth, an] -> ethane
+     *  [eth, an, ol] -> ethanol
+     *  [eth, an, nitrile] -> ethanenitrile
+     *  [eth, an, 1, 2, di, ol] -> ethane-1,2-diol
+     *  [but, 2, en, 1, ol] -> but-2-en-1-ol
+     *  [pent, an, 2, one] -> pentan-2-one
+     *  [2, (R), but, an, 2, ol] -> (2R)-butan-2-ol
+     */
+    function formatTokensToSegments(tokens) {
+      if (!tokens || tokens.length === 0) return [];
+
+      // 前処理：[num, (R)/(S)/(E)/(Z)] を立体ブロック (2R) にまとめる
+      const items = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const cur = tokens[i];
+        const next = tokens[i + 1];
+        if (cur.cat === 'num' && next && next.cat === 'stereo' && /^\([RSEZ]\)$/.test(next.val)) {
+          items.push({ val: `(${cur.val}${next.val.slice(1, -1)})`, cat: 'stereo', isStereoPrefix: true });
+          i++;
+        } else if (cur.cat === 'stereo') {
+          items.push({ val: cur.val, cat: 'stereo', isStereoPrefix: true });
+        } else {
+          items.push({ val: cur.val, cat: cur.cat, isStereoPrefix: false });
+        }
+      }
+
+      const segs = [];
+      const pushSeg = (text, cat) => {
+        if (!text) return;
+        segs.push({ text, cat });
+      };
+
+      for (let i = 0; i < items.length; i++) {
+        const cur = items[i];
+        const prev = i > 0 ? items[i - 1] : null;
+        const lastText = segs.length > 0 ? segs[segs.length - 1].text : '';
+
+        // 前のトークンとの区切り記号（ハイフン / カンマ）を自動挿入
+        if (prev) {
+          if (prev.isStereoPrefix) {
+            if (!lastText.endsWith('-')) pushSeg('-', 'num');
+          } else if (cur.cat === 'num') {
+            if (prev.cat === 'num') {
+              pushSeg(',', 'num');
+            } else if (!lastText.endsWith('-')) {
+              pushSeg('-', 'num');
+            }
+          } else if (prev.cat === 'num') {
+            pushSeg('-', 'num');
+          }
+        }
+
+        // 結合トークン（an, en, yn）の末尾 'e' 判定（IUPAC規則）
+        if (cur.cat === 'bond') {
+          let nextNonNum = null;
+          for (let j = i + 1; j < items.length; j++) {
+            if (items[j].cat !== 'num') {
+              nextNonNum = items[j];
+              break;
+            }
+          }
+          // 後ろが無い、または次の非数字トークンが子音始まり（nitrile, thiol, di, tri, tetra 等）なら 'e' を付与
+          const keepE = !nextNonNum || !VOWEL_START_RE.test(nextNonNum.val);
+          pushSeg(keepE ? cur.val + 'e' : cur.val, 'bond');
+        } else {
+          pushSeg(cur.val, cur.cat);
+        }
+      }
+
+      // 最後が立体接頭辞だけなら見栄え用ハイフンを添えない（次が来たら自動で付く）
+      return segs;
+    }
+
+    function segmentsToPlainString(segs) {
+      return segs.map(s => s.text).join('');
+    }
+
+    function segmentsToColoredHTML(segs) {
+      return segs.map(s => {
+        const cls = CAT_STYLE[s.cat] ? CAT_STYLE[s.cat].textCls : 'text-slate-700';
+        return `<span class="${cls}">${s.text}</span>`;
+      }).join('');
+    }
+
+    /**
+     * 英語IUPAC文字列（例: "(R)-butan-2-ol", "2,2-dimethylpentane", "ethanenitrile"）を
+     * 7カテゴリ色分けHTMLに変換するパーサ（解答後の英語PIN表示用）
+     */
+    function colorizeEnglishIUPAC(enStr) {
+      const tokens = parseEnglishStringToTokens(enStr);
+      if (tokens && tokens.length > 0) {
+        const segs = formatTokensToSegments(tokens);
+        // 復元結果が一致すれば厳密な色分け表示を返す
+        if (segmentsToPlainString(segs).toLowerCase() === enStr.toLowerCase()) {
+          return segmentsToColoredHTML(segs);
+        }
+      }
+      // フォールバック：正規表現で安全にトークン色付け
+      const re = /(\(\d?[RSEZ]\)|(?:cis|trans|(?<![a-z])[omp])(?=-)|oic acid|nitrile|thiol|amine|ol\b|al\b|one\b|di|tri|tetra|methyl|ethyl|propyl|isopropyl|fluoro|chloro|bromo|iodo|hydroxy|oxo|amino|nitro|methoxy|sulfanyl|phenyl|cyano|cyclo|benzene|meth|eth|prop|but|pent|hex|hept|oct|non|dec|ane|ene|yne|an|en|yn|\d+|[-,])/gi;
+      return enStr.replace(re, (m) => {
+        const ml = m.toLowerCase();
+        let cat = 'num';
+        if (/^\(\d?[rsez]\)$|^(cis|trans|o|m|p)$/.test(ml)) cat = 'stereo';
+        else if (/^(di|tri|tetra)$/.test(ml)) cat = 'mult';
+        else if (TOKEN_CAT_MAP.has(ml)) cat = TOKEN_CAT_MAP.get(ml);
+        else if (/^(ane|ene|yne)$/.test(ml)) cat = 'bond';
+        else if (/^\d+$|^[-,]$/.test(ml)) cat = 'num';
+        const cls = CAT_STYLE[cat] ? CAT_STYLE[cat].textCls : 'text-slate-900';
+        return `<span class="${cls}">${m}</span>`;
+      });
+    }
+
+    /**
+     * 英語IUPAC文字列を純粋形態素トークン列 [{val, cat}] に分解する
+     */
+    function parseEnglishStringToTokens(str) {
+      let s = str.trim();
+      const out = [];
+      // 長い語彙優先リスト（ane/ene/yne の特別吸収も含む）
+      const matchers = [
+        ...MASTER_TOKENS.map(t => ({ pat: t.val, val: t.val, cat: t.cat })),
+        { pat: 'ane', val: 'an', cat: 'bond' },
+        { pat: 'ene', val: 'en', cat: 'bond' },
+        { pat: 'yne', val: 'yn', cat: 'bond' }
+      ].sort((a, b) => b.pat.length - a.pat.length);
+
+      let guard = 0;
+      while (s.length > 0 && guard++ < 60) {
+        // 区切り記号をスキップ
+        if (/^[-\s,]+/.test(s)) {
+          s = s.replace(/^[-\s,]+/, '');
+          continue;
+        }
+        // (2R), (2S) などの立体ブロック
+        const mSt = s.match(/^\((\d+)([RSEZ])\)/i);
+        if (mSt) {
+          out.push({ val: mSt[1], cat: 'num' });
+          out.push({ val: `(${mSt[2].toUpperCase()})`, cat: 'stereo' });
+          s = s.slice(mSt[0].length);
+          continue;
+        }
+        // 数字 10 または 1-9
+        const mNum = s.match(/^(10|[1-9])/);
+        if (mNum) {
+          out.push({ val: mNum[1], cat: 'num' });
+          s = s.slice(mNum[1].length);
+          continue;
+        }
+        // 語彙マッチ
+        let matched = false;
+        const sl = s.toLowerCase();
+        for (const m of matchers) {
+          if (m.cat === 'num') continue;
+          const pl = m.pat.toLowerCase();
+          if (sl.startsWith(pl)) {
+            // o, m, p は直後が '-' のときのみ立体接頭辞として扱う
+            if ((pl === 'o' || pl === 'm' || pl === 'p') && s[1] !== '-') continue;
+            out.push({ val: m.val, cat: m.cat });
+            s = s.slice(m.pat.length);
+            matched = true;
+            break;
+          }
+        }
+        if (!matched) return null;
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // 3. C1〜C2 専用分子生成＆描画
+    // =========================================================================
+    function generateC1C2Problem(level) {
+      const c1Basic = [
+        { en: 'methane', ja: 'メタン', alts: [], formula: { C: 1, H: 4 }, pfg: null, subs: [], len: 1, kind: 'c1_simple', sub: null },
+        { en: 'methanol', ja: 'メタノール', alts: ['methyl alcohol', 'メチルアルコール'], formula: { C: 1, H: 4, O: 1 }, pfg: 'OH', subs: [], len: 1, kind: 'c1_simple', sub: 'OH' },
+        { en: 'methanal', ja: 'メタナール', alts: ['formaldehyde', 'ホルムアルデヒド'], formula: { C: 1, H: 2, O: 1 }, pfg: 'CHO', subs: [], len: 1, kind: 'c1_cho' },
+        { en: 'methanoic acid', ja: 'メタン酸', alts: ['formic acid', 'ギ酸'], formula: { C: 1, H: 2, O: 2 }, pfg: 'COOH', subs: [], len: 1, kind: 'c1_cooh' },
+        { en: 'chloromethane', ja: 'クロロメタン', alts: ['methyl chloride', '塩化メチル'], formula: { C: 1, H: 3, Cl: 1 }, pfg: null, subs: ['chloro'], len: 1, kind: 'c1_simple', sub: 'Cl' },
+        { en: 'bromomethane', ja: 'ブロモメタン', alts: ['methyl bromide', '臭化メチル'], formula: { C: 1, H: 3, Br: 1 }, pfg: null, subs: ['bromo'], len: 1, kind: 'c1_simple', sub: 'Br' }
+      ];
+      const c1Extra = [
+        { en: 'dichloromethane', ja: 'ジクロロメタン', alts: ['methylene chloride', '塩化メチレン'], formula: { C: 1, H: 2, Cl: 2 }, pfg: null, subs: ['chloro', 'chloro'], len: 1, kind: 'c1_di', sub: 'Cl' },
+        { en: 'nitromethane', ja: 'ニトロメタン', alts: [], formula: { C: 1, H: 3, N: 1, O: 2 }, pfg: null, subs: ['nitro'], len: 1, kind: 'c1_simple', sub: 'NO2' },
+        { en: 'methanamine', ja: 'メタンアミン', alts: ['methylamine', 'メチルアミン'], formula: { C: 1, H: 5, N: 1 }, pfg: 'NH2', subs: [], len: 1, kind: 'c1_simple', sub: 'NH2' },
+        { en: 'methanethiol', ja: 'メタンチオール', alts: ['methyl mercaptan', 'メチルメルカプタン'], formula: { C: 1, H: 4, S: 1 }, pfg: 'SH', subs: [], len: 1, kind: 'c1_simple', sub: 'SH' }
+      ];
+      const c2Basic = [
+        { en: 'ethane', ja: 'エタン', alts: [], formula: { C: 2, H: 6 }, pfg: null, subs: [], len: 2, kind: 'c2_bond', order: 1 },
+        { en: 'ethene', ja: 'エテン', alts: ['ethylene', 'エチレン'], formula: { C: 2, H: 4 }, pfg: null, subs: [], len: 2, kind: 'c2_bond', order: 2 },
+        { en: 'ethyne', ja: 'エチン', alts: ['acetylene', 'アセチレン'], formula: { C: 2, H: 2 }, pfg: null, subs: [], len: 2, kind: 'c2_bond', order: 3 },
+        { en: 'ethanol', ja: 'エタノール', alts: ['ethyl alcohol', 'エチルアルコール', 'エタン-1-オール', 'ethan-1-ol'], formula: { C: 2, H: 6, O: 1 }, pfg: 'OH', subs: [], len: 2, kind: 'c2_sub', sub: 'OH' },
+        { en: 'ethanal', ja: 'エタナール', alts: ['acetaldehyde', 'アセトアルデヒド'], formula: { C: 2, H: 4, O: 1 }, pfg: 'CHO', subs: [], len: 2, kind: 'c2_cho' },
+        { en: 'ethanoic acid', ja: 'エタン酸', alts: ['acetic acid', '酢酸'], formula: { C: 2, H: 4, O: 2 }, pfg: 'COOH', subs: [], len: 2, kind: 'c2_cooh' },
+        { en: 'chloroethane', ja: 'クロロエタン', alts: ['ethyl chloride', '塩化エチル', '1-chloroethane'], formula: { C: 2, H: 5, Cl: 1 }, pfg: null, subs: ['chloro'], len: 2, kind: 'c2_sub', sub: 'Cl' }
+      ];
+      const c2Extra = [
+        { en: 'ethanenitrile', ja: 'エタンニトリル', alts: ['acetonitrile', 'アセトニトリル', 'シアン化メチル'], formula: { C: 2, H: 3, N: 1 }, pfg: 'CN', subs: [], len: 2, kind: 'c2_cn' },
+        { en: 'ethanethiol', ja: 'エタンチオール', alts: ['ethyl mercaptan', 'エチルメルカプタン'], formula: { C: 2, H: 6, S: 1 }, pfg: 'SH', subs: [], len: 2, kind: 'c2_sub', sub: 'SH' },
+        { en: 'ethanamine', ja: 'エタンアミン', alts: ['ethylamine', 'エチルアミン'], formula: { C: 2, H: 7, N: 1 }, pfg: 'NH2', subs: [], len: 2, kind: 'c2_sub', sub: 'NH2' },
+        { en: 'methoxyethane', ja: 'メトキシエタン', alts: ['ethyl methyl ether', 'エチルメチルエーテル'], formula: { C: 3, H: 8, O: 1 }, pfg: null, subs: ['methoxy'], len: 2, kind: 'c2_sub', sub: 'OCH3' },
+        { en: '1,2-dichloroethane', ja: '1,2-ジクロロエタン', alts: [], formula: { C: 2, H: 4, Cl: 2 }, pfg: null, subs: ['chloro', 'chloro'], len: 2, kind: 'c2_12di', sub: 'Cl' }
+      ];
+
+      const pool = level === 'hs_basic' ? [...c1Basic, ...c2Basic] : [...c1Basic, ...c1Extra, ...c2Basic, ...c2Extra];
+      const t = pick(pool);
+
+      const L = 48;
+      const atoms = [], bonds = [];
+      const addA = (x, y, el, exp, skel, mainIdx = null) => {
+        const id = atoms.length;
+        atoms.push({ id, x, y, el, explicitLabel: exp, skeletalLabel: skel, mainIdx });
+        return id;
+      };
+
+      if (t.kind === 'c1_simple') {
+        if (!t.sub) {
+          const c = addA(0, 0, 'C', 'CH4', 'CH4', 1);
+          const h1 = addA(0, -L * 0.78, 'H', 'H', 'H');
+          const h2 = addA(0, L * 0.78, 'H', 'H', 'H');
+          const h3 = addA(-L * 0.78, 0, 'H', 'H', 'H');
+          const h4 = addA(L * 0.78, 0, 'H', 'H', 'H');
+          atoms[c].explicitLabel = 'C'; atoms[c].skeletalLabel = 'C';
+          bonds.push({ u: c, v: h1, order: 1, style: 'plain', isMain: false });
+          bonds.push({ u: c, v: h2, order: 1, style: 'plain', isMain: false });
+          bonds.push({ u: c, v: h3, order: 1, style: 'plain', isMain: false });
+          bonds.push({ u: c, v: h4, order: 1, style: 'plain', isMain: false });
+        } else {
+          const c = addA(-L * 0.5, 0, 'C', 'CH3', 'CH3', 1);
+          const s = addA(L * 0.5, 0, t.sub, t.sub, t.sub);
+          bonds.push({ u: c, v: s, order: 1, style: 'plain', isMain: false });
+        }
+      } else if (t.kind === 'c1_di') {
+        const c = addA(0, 0, 'C', 'CH2', 'CH2', 1);
+        const s1 = addA(-L * 0.85, -L * 0.45, t.sub, t.sub, t.sub);
+        const s2 = addA(L * 0.85, -L * 0.45, t.sub, t.sub, t.sub);
+        bonds.push({ u: c, v: s1, order: 1, style: 'plain', isMain: false });
+        bonds.push({ u: c, v: s2, order: 1, style: 'plain', isMain: false });
+      } else if (t.kind === 'c1_cho') {
+        const c = addA(0, 0, 'C', 'C', 'C', 1);
+        const o = addA(0, -L * 0.9, 'O', 'O', 'O');
+        const h1 = addA(-L * 0.78, L * 0.45, 'H', 'H', 'H');
+        const h2 = addA(L * 0.78, L * 0.45, 'H', 'H', 'H');
+        bonds.push({ u: c, v: o, order: 2, style: 'plain', isMain: false });
+        bonds.push({ u: c, v: h1, order: 1, style: 'plain', isMain: false });
+        bonds.push({ u: c, v: h2, order: 1, style: 'plain', isMain: false });
+      } else if (t.kind === 'c1_cooh') {
+        const c = addA(0, 0, 'C', 'C', 'C', 1);
+        const o = addA(0, -L * 0.9, 'O', 'O', 'O');
+        const h = addA(-L * 0.78, L * 0.45, 'H', 'H', 'H');
+        const oh = addA(L * 0.78, L * 0.45, 'OH', 'OH', 'OH');
+        bonds.push({ u: c, v: o, order: 2, style: 'plain', isMain: false });
+        bonds.push({ u: c, v: h, order: 1, style: 'plain', isMain: false });
+        bonds.push({ u: c, v: oh, order: 1, style: 'plain', isMain: false });
+      } else if (t.kind === 'c2_bond') {
+        const hCnt = 4 - t.order;
+        const lbl = hCnt === 1 ? 'CH' : `CH${hCnt}`;
+        const c1 = addA(-L * 0.6, 0, 'C', lbl, t.order === 1 ? 'CH3' : '', 1);
+        const c2 = addA(L * 0.6, 0, 'C', lbl, t.order === 1 ? 'CH3' : '', 2);
+        bonds.push({ u: c1, v: c2, order: t.order, style: 'plain', isMain: true });
+      } else if (t.kind === 'c2_sub') {
+        const c2 = addA(-L * 0.85, L * 0.25, 'C', 'CH3', '', 2);
+        const c1 = addA(0, -L * 0.25, 'C', 'CH2', '', 1);
+        const s = addA(L * 0.85, L * 0.25, t.sub, t.sub, t.sub);
+        bonds.push({ u: c2, v: c1, order: 1, style: 'plain', isMain: true });
+        bonds.push({ u: c1, v: s, order: 1, style: 'plain', isMain: false });
+      } else if (t.kind === 'c2_cho') {
+        const c2 = addA(-L * 0.85, L * 0.25, 'C', 'CH3', '', 2);
+        const c1 = addA(0, -L * 0.25, 'C', 'C', '', 1);
+        const o = addA(0, -L * 1.15, 'O', 'O', 'O');
+        const h = addA(L * 0.78, L * 0.25, 'H', 'H', 'H');
+        bonds.push({ u: c2, v: c1, order: 1, style: 'plain', isMain: true });
+        bonds.push({ u: c1, v: o, order: 2, style: 'plain', isMain: false });
+        bonds.push({ u: c1, v: h, order: 1, style: 'plain', isMain: false });
+      } else if (t.kind === 'c2_cooh') {
+        const c2 = addA(-L * 0.85, L * 0.25, 'C', 'CH3', '', 2);
+        const c1 = addA(0, -L * 0.25, 'C', 'C', '', 1);
+        const o = addA(0, -L * 1.15, 'O', 'O', 'O');
+        const oh = addA(L * 0.85, L * 0.25, 'OH', 'OH', 'OH');
+        bonds.push({ u: c2, v: c1, order: 1, style: 'plain', isMain: true });
+        bonds.push({ u: c1, v: o, order: 2, style: 'plain', isMain: false });
+        bonds.push({ u: c1, v: oh, order: 1, style: 'plain', isMain: false });
+      } else if (t.kind === 'c2_cn') {
+        const c2 = addA(-L, 0, 'C', 'CH3', '', 2);
+        const c1 = addA(0, 0, 'C', 'C', '', 1);
+        const n = addA(L, 0, 'N', 'N', 'N');
+        bonds.push({ u: c2, v: c1, order: 1, style: 'plain', isMain: true });
+        bonds.push({ u: c1, v: n, order: 3, style: 'plain', isMain: false });
+      } else if (t.kind === 'c2_12di') {
+        const s1 = addA(-L * 1.2, L * 0.35, t.sub, t.sub, t.sub);
+        const c1 = addA(-L * 0.45, -L * 0.15, 'C', 'CH2', '', 1);
+        const c2 = addA(L * 0.45, L * 0.15, 'C', 'CH2', '', 2);
+        const s2 = addA(L * 1.2, -L * 0.35, t.sub, t.sub, t.sub);
+        bonds.push({ u: s1, v: c1, order: 1, style: 'plain', isMain: false });
+        bonds.push({ u: c1, v: c2, order: 1, style: 'plain', isMain: true });
+        bonds.push({ u: c2, v: s2, order: 1, style: 'plain', isMain: false });
+      }
+
+      const accepted = [t.en, t.ja, ...t.alts];
+      return {
+        category: `基本化合物（C${t.len}）`,
+        pinEn: t.en,
+        pinJa: t.ja,
+        alts: t.alts,
+        formula: formatFormula(t.formula),
+        accepted,
+        pinCanonicals: [normalizeKey(t.en), normalizeKey(t.ja)],
+        layout: { atoms, bonds },
+        meta: {
+          mainChainLen: t.len,
+          isCyclic: false,
+          isBenzene: false,
+          pfg: t.pfg,
+          bondType: t.kind === 'c2_bond' ? (t.order === 2 ? 'en' : t.order === 3 ? 'yn' : 'an') : 'an',
+          subs: t.subs,
+          stereo: null,
+          reverseAccepted: [],
+          unsortedAccepted: [],
+          missingMultAccepted: []
+        }
+      };
+    }
+
+    // =========================================================================
+    // 4. 鎖状分子（C3〜C10）のランダム生成＆決定論的IUPACソルバー
+    // =========================================================================
+    function generateAcyclicProblem(level) {
+      for (let attempt = 0; attempt < 90; attempt++) {
+        const res = tryGenerateAcyclic(level);
+        if (res) return res;
+      }
+      return tryGenerateAcyclic('hs_basic', true);
+    }
+
+    function tryGenerateAcyclic(level, forceSimple = false) {
+      const nodes = [];
+      const edges = [];
+      const addNode = () => {
+        const n = { id: nodes.length, terminalFG: null, subs: [] };
+        nodes.push(n);
+        return n;
+      };
+      const addEdge = (u, v, order = 1) => edges.push({ u, v, order });
+      const getEdges = (id) => edges.filter(e => e.u === id || e.v === id);
+
+      const getValenceUsed = (id) => {
+        const n = nodes[id];
+        let v = getEdges(id).reduce((s, e) => s + e.order, 0);
+        if (n.terminalFG === 'COOH' || n.terminalFG === 'CHO' || n.terminalFG === 'CN') v += 3;
+        for (const sub of n.subs) v += (sub.type === 'CO' ? 2 : 1);
+        return v;
+      };
+      const hasMultiBond = (id) => getEdges(id).some(e => e.order > 1);
+
+      // C3〜C10 を満遍なく出題（C9, C10も確実に登場）
+      const baseLen = forceSimple ? 5 : (level === 'hs_basic' ? randInt(3, 10) : randInt(4, 10));
+      for (let i = 0; i < baseLen; i++) {
+        addNode();
+        if (i > 0) addEdge(i - 1, i, 1);
+      }
+
+      if (!forceSimple) {
+        const patterns = level === 'hs_basic'
+          ? ['alkane', 'alkene', 'alkyne', 'halo', 'alcohol', 'aldehyde', 'ketone', 'acid']
+          : level === 'hs_std'
+            ? ['branched_alkane', 'cis_trans', 'alcohol_halo', 'ketone_sub', 'acid_sub', 'aldehyde_sub', 'multi_sub', 'methoxy_chain']
+            : ['ez_alkene', 'enyne', 'amine', 'nitrile', 'thiol', 'nitro_chain', 'multi_fg_uni', 'acid_cyano', 'methoxy_chain'];
+        const pat = pick(patterns);
+
+        // 不飽和結合
+        if (pat === 'alkene' || pat === 'cis_trans' || pat === 'ez_alkene') {
+          const idx = (pat === 'cis_trans' || pat === 'ez_alkene')
+            ? randInt(1, Math.max(1, Math.min(baseLen - 3, 4)))
+            : randInt(0, baseLen - 2);
+          if (idx < baseLen - 1) edges[idx].order = 2;
+        } else if (pat === 'alkyne') {
+          const idx = randInt(0, baseLen - 2);
+          edges[idx].order = 3;
+        } else if (pat === 'enyne' && baseLen >= 5) {
+          edges[0].order = 2;
+          edges[baseLen - 2].order = 3;
+        }
+
+        // 炭素分岐（C9-C10の長い鎖では分岐を抑えて見やすくする）
+        const maxBranches = baseLen >= 8 ? 1 : (level === 'hs_basic' ? 2 : 3);
+        const numBranches = (pat === 'cis_trans' || pat === 'ez_alkene' || pat === 'enyne')
+          ? (pat === 'ez_alkene' ? 1 : 0)
+          : randInt(pat === 'alkane' || pat === 'branched_alkane' ? 1 : 0, maxBranches);
+
+        for (let b = 0; b < numBranches; b++) {
+          const cands = nodes.filter(n => n.id > 0 && n.id < baseLen - 1 && getValenceUsed(n.id) <= 3);
+          if (!cands.length) break;
+          const target = pick(cands);
+          if (hasMultiBond(target.id) && pat !== 'ez_alkene' && Math.random() < 0.75) continue;
+          if (getValenceUsed(target.id) >= 4) continue;
+
+          const branchLen = (Math.random() < 0.25 && baseLen >= 5 && target.id >= 2 && target.id <= baseLen - 3) ? 2 : 1;
+          let prev = target.id;
+          for (let k = 0; k < branchLen; k++) {
+            const cn = addNode();
+            addEdge(prev, cn.id, 1);
+            prev = cn.id;
+          }
+        }
+
+        const addSubSafe = (nodeId, subType) => {
+          const n = nodes[nodeId];
+          if (n.terminalFG) return false;
+          // ケトン(=O)は末端炭素に配置不可（末端=OはCHOまたはCOOH）
+          if (subType === 'CO' && getEdges(nodeId).length < 2) return false;
+          const need = subType === 'CO' ? 2 : 1;
+          if (getValenceUsed(nodeId) + need > 4) return false;
+          const fragile = ['OH', 'SH', 'NH2', 'CO', 'nitro', 'methoxy', 'cyano'];
+          // エノール(=C-OH)やケテン(=C=O)等の不安定構造を防止
+          if (fragile.includes(subType) && hasMultiBond(nodeId)) return false;
+          // 同一炭素上のgem-ジオールや複数官能基重複を防止
+          if (fragile.includes(subType) && n.subs.some(s => fragile.includes(s.type))) return false;
+          n.subs.push({ type: subType });
+          return true;
+        };
+
+        const addTerminalFG = (fgType) => {
+          const ends = nodes.filter(n => n.id < baseLen && getEdges(n.id).length === 1 && !hasMultiBond(n.id) && !n.terminalFG && n.subs.length === 0);
+          if (!ends.length) return false;
+          pick(ends).terminalFG = fgType;
+          return true;
+        };
+
+        if (pat === 'halo') {
+          const c = nodes.filter(n => n.id < baseLen && getValenceUsed(n.id) < 4);
+          if (c.length) addSubSafe(pick(c).id, pick(['chloro', 'bromo', 'fluoro', 'iodo']));
+        } else if (pat === 'alcohol') {
+          const c = nodes.filter(n => n.id < baseLen && !hasMultiBond(n.id));
+          if (c.length) addSubSafe(pick(c).id, 'OH');
+        } else if (pat === 'aldehyde') {
+          addTerminalFG('CHO');
+        } else if (pat === 'ketone') {
+          const c = nodes.filter(n => n.id > 0 && n.id < baseLen - 1 && getValenceUsed(n.id) <= 2 && !hasMultiBond(n.id));
+          if (c.length) addSubSafe(pick(c).id, 'CO');
+        } else if (pat === 'acid') {
+          addTerminalFG('COOH');
+        } else if (pat === 'nitrile') {
+          addTerminalFG('CN');
+        } else if (pat === 'thiol') {
+          const c = nodes.filter(n => n.id < baseLen && !hasMultiBond(n.id));
+          if (c.length) addSubSafe(pick(c).id, 'SH');
+        } else if (pat === 'methoxy_chain') {
+          const c = nodes.filter(n => n.id < baseLen && !hasMultiBond(n.id));
+          if (c.length) addSubSafe(pick(c).id, 'methoxy');
+        } else if (pat === 'alcohol_halo') {
+          const c1 = nodes.filter(n => n.id < baseLen && !hasMultiBond(n.id));
+          if (c1.length) addSubSafe(pick(c1).id, 'OH');
+          const c2 = nodes.filter(n => n.id < baseLen && getValenceUsed(n.id) < 4);
+          if (c2.length) addSubSafe(pick(c2).id, pick(['chloro', 'bromo', 'fluoro']));
+        } else if (pat === 'multi_sub') {
+          const c1 = nodes.filter(n => n.id < baseLen && getValenceUsed(n.id) < 4);
+          if (c1.length) addSubSafe(pick(c1).id, pick(['chloro', 'bromo']));
+          const c2 = nodes.filter(n => n.id < baseLen && getValenceUsed(n.id) < 4);
+          if (c2.length) addSubSafe(pick(c2).id, pick(['chloro', 'fluoro', 'iodo']));
+        } else if (pat === 'ketone_sub') {
+          const c = nodes.filter(n => n.id > 0 && n.id < baseLen - 1 && getValenceUsed(n.id) <= 2);
+          if (c.length) addSubSafe(pick(c).id, 'CO');
+          const c2 = nodes.filter(n => n.id < baseLen && !n.terminalFG && getValenceUsed(n.id) < 4);
+          if (c2.length) addSubSafe(pick(c2).id, pick(['chloro', 'bromo', 'OH']));
+        } else if (pat === 'acid_sub') {
+          addTerminalFG('COOH');
+          const c2 = nodes.filter(n => n.id < baseLen && !n.terminalFG && !hasMultiBond(n.id));
+          if (c2.length) addSubSafe(pick(c2).id, pick(['OH', 'chloro', 'bromo']));
+        } else if (pat === 'acid_cyano') {
+          addTerminalFG('COOH');
+          const c2 = nodes.filter(n => n.id < baseLen && !n.terminalFG && !hasMultiBond(n.id));
+          if (c2.length) addSubSafe(pick(c2).id, pick(['cyano', 'NH2', 'methoxy']));
+        } else if (pat === 'aldehyde_sub') {
+          addTerminalFG('CHO');
+          const c2 = nodes.filter(n => n.id < baseLen && !n.terminalFG && !hasMultiBond(n.id));
+          if (c2.length) addSubSafe(pick(c2).id, pick(['OH', 'chloro', 'methoxy']));
+        } else if (pat === 'amine') {
+          const c = nodes.filter(n => n.id < baseLen && !hasMultiBond(n.id));
+          if (c.length) addSubSafe(pick(c).id, 'NH2');
+        } else if (pat === 'nitro_chain') {
+          const c = nodes.filter(n => n.id < baseLen && !hasMultiBond(n.id));
+          if (c.length) addSubSafe(pick(c).id, 'nitro');
+        } else if (pat === 'multi_fg_uni') {
+          const primary = pick(['COOH', 'CN', 'CHO', 'CO', 'OH']);
+          if (['COOH', 'CN', 'CHO'].includes(primary)) addTerminalFG(primary);
+          else {
+            const c = nodes.filter(n => n.id > 0 && n.id < baseLen - 1 && getValenceUsed(n.id) <= 2);
+            if (c.length) addSubSafe(pick(c).id, primary);
+          }
+          const secondaryPool = primary === 'OH' ? ['NH2', 'chloro', 'nitro', 'methoxy'] : ['OH', 'NH2', 'CO', 'chloro', 'nitro', 'methoxy'];
+          const sec = pick(secondaryPool);
+          const c2 = nodes.filter(n => n.id < baseLen && !n.terminalFG && !hasMultiBond(n.id) && (sec !== 'CO' || (n.id > 0 && n.id < baseLen - 1 && getValenceUsed(n.id) <= 2)));
+          if (c2.length) addSubSafe(pick(c2).id, sec);
+        } else if (pat === 'ez_alkene') {
+          const db = edges.find(e => e.order === 2);
+          if (db) {
+            const targetId = Math.random() < 0.5 ? db.u : db.v;
+            if (getValenceUsed(targetId) < 4) addSubSafe(targetId, pick(['chloro', 'bromo', 'fluoro']));
+          }
+        }
+      }
+
+      for (const n of nodes) {
+        if (getValenceUsed(n.id) > 4) return null;
+        if (getEdges(n.id).filter(e => e.order > 1).length >= 2) return null;
+        // 安定性・優先順位前提の最終検証（末端ケトン・gem-ジオール・エノール・ケテン禁止）
+        const deg = getEdges(n.id).length;
+        const ohCnt = n.subs.filter(s => s.type === 'OH').length;
+        const hasCO = n.subs.some(s => s.type === 'CO');
+        if (ohCnt >= 2) return null;
+        if (hasCO && deg < 2) return null;
+        if (hasMultiBond(n.id) && (ohCnt > 0 || hasCO)) return null;
+      }
+
+      return solveAcyclic(nodes, edges, level);
+    }
+
+    function solveAcyclic(nodes, edges, level) {
+      const getEdges = (id) => edges.filter(e => e.u === id || e.v === id);
+      const getNeighbors = (id) => getEdges(id).map(e => ({ id: e.u === id ? e.v : e.u, order: e.order }));
+
+      let pfg = null, bestPrio = 99;
+      for (const n of nodes) {
+        if (n.terminalFG && FG_INFO[n.terminalFG].prio < bestPrio) {
+          bestPrio = FG_INFO[n.terminalFG].prio;
+          pfg = n.terminalFG;
+        }
+        for (const s of n.subs) {
+          if (FG_INFO[s.type] && FG_INFO[s.type].prio < bestPrio) {
+            bestPrio = FG_INFO[s.type].prio;
+            pfg = s.type;
+          }
+        }
+      }
+
+      const leaves = nodes.filter(n => getEdges(n.id).length <= 1).map(n => n.id);
+      const allPaths = [];
+      for (let i = 0; i < leaves.length; i++) {
+        for (let j = i + 1; j < leaves.length; j++) {
+          const path = findPathDFS(leaves[i], leaves[j], getNeighbors);
+          if (path) allPaths.push(path);
+        }
+      }
+      if (!allPaths.length) return null;
+
+      const evalPath = (path, mode) => {
+        const set = new Set(path);
+        let pfgCount = 0, dbCount = 0, tbCount = 0, subCount = 0;
+        for (let i = 0; i < path.length; i++) {
+          const n = nodes[path[i]];
+          if (pfg) {
+            if (n.terminalFG === pfg) pfgCount++;
+            pfgCount += n.subs.filter(s => s.type === pfg).length;
+          }
+          for (const nb of getNeighbors(n.id)) if (!set.has(nb.id)) subCount++;
+          subCount += n.subs.filter(s => s.type !== pfg).length;
+          if (i < path.length - 1) {
+            const e = edges.find(ed => (ed.u === path[i] && ed.v === path[i + 1]) || (ed.v === path[i] && ed.u === path[i + 1]));
+            if (e.order === 2) dbCount++;
+            if (e.order === 3) tbCount++;
+          }
+        }
+        const unsat = dbCount + tbCount;
+        return mode === '2013'
+          ? [pfgCount, path.length, unsat, dbCount, subCount]
+          : [pfgCount, unsat, path.length, dbCount, subCount];
+      };
+
+      const pickBestPath = (mode) => {
+        let best = allPaths[0], bestScore = evalPath(best, mode);
+        for (let i = 1; i < allPaths.length; i++) {
+          const sc = evalPath(allPaths[i], mode);
+          if (cmpArr(sc, bestScore) > 0) { best = allPaths[i]; bestScore = sc; }
+        }
+        return best;
+      };
+
+      const mainPath2013 = pickBestPath('2013');
+      const mainPath1993 = pickBestPath('1993');
+      if (mainPath2013.length !== mainPath1993.length) return null;
+      const mainPath = mainPath2013;
+      if (mainPath.length < 3 || mainPath.length > 10) return null;
+
+      const mainSet = new Set(mainPath);
+      for (const e of edges) {
+        if (e.order > 1 && (!mainSet.has(e.u) || !mainSet.has(e.v))) return null;
+      }
+
+      const extractBranchSub = (rootId, parentId) => {
+        const subNodes = [];
+        const q = [{ id: rootId, prev: parentId }];
+        while (q.length) {
+          const cur = q.shift();
+          const n = nodes[cur.id];
+          if (n.terminalFG || n.subs.length > 0) return null;
+          subNodes.push(cur.id);
+          for (const nb of getNeighbors(cur.id)) {
+            if (nb.id !== cur.prev) {
+              if (nb.order > 1) return null;
+              q.push({ id: nb.id, prev: cur.id });
+            }
+          }
+        }
+        if (subNodes.length === 1) return { type: 'methyl', nodes: subNodes };
+        if (subNodes.length === 2) return { type: 'ethyl', nodes: subNodes };
+        if (subNodes.length === 3) {
+          const degRoot = getNeighbors(rootId).filter(nb => nb.id !== parentId).length;
+          return { type: degRoot === 2 ? 'isopropyl' : 'propyl', nodes: subNodes };
+        }
+        return null;
+      };
+
+      const chainData = [];
+      for (let i = 0; i < mainPath.length; i++) {
+        const nid = mainPath[i];
+        const n = nodes[nid];
+        const item = { nid, pfgHere: false, subs: [] };
+        if (pfg && n.terminalFG === pfg) item.pfgHere = true;
+        else if (n.terminalFG) return null;
+
+        for (const s of n.subs) {
+          // 末端位置にケトン(=O)が来た場合は不正として除外
+          if (s.type === 'CO' && (i === 0 || i === mainPath.length - 1)) return null;
+          if (s.type === pfg) item.pfgHere = true;
+          else {
+            const sk = s.type === 'OH' ? 'hydroxy'
+              : s.type === 'CO' ? 'oxo'
+              : s.type === 'SH' ? 'sulfanyl'
+              : s.type === 'NH2' ? 'amino'
+              : s.type;
+            if (!SUB_INFO[sk]) return null;
+            // 不変条件：oxo- は COOH / CN / CHO が主官能基のときのみ許可（アルコール等よりケトンが常に優先）
+            if (sk === 'oxo' && !['COOH', 'CN', 'CHO'].includes(pfg)) return null;
+            item.subs.push({ type: sk, nodes: [] });
+          }
+        }
+        for (const nb of getNeighbors(nid)) {
+          if (!mainSet.has(nb.id)) {
+            const br = extractBranchSub(nb.id, nid);
+            if (!br) return null;
+            item.subs.push(br);
+          }
+        }
+        chainData.push(item);
+      }
+
+      const evaluateDirection = (orderedPath, orderedData) => {
+        const L = orderedPath.length;
+        const pfgLocs = [], dbLocs = [], tbLocs = [], allSubLocs = [], subEntries = [];
+        for (let i = 0; i < L; i++) {
+          const loc = i + 1;
+          if (orderedData[i].pfgHere) pfgLocs.push(loc);
+          for (const s of orderedData[i].subs) {
+            allSubLocs.push(loc);
+            subEntries.push({ loc, type: s.type, alpha: SUB_INFO[s.type].alpha });
+          }
+          if (i < L - 1) {
+            const e = edges.find(ed => (ed.u === orderedPath[i] && ed.v === orderedPath[i + 1]) || (ed.v === orderedPath[i] && ed.u === orderedPath[i + 1]));
+            if (e.order === 2) dbLocs.push(loc);
+            if (e.order === 3) tbLocs.push(loc);
+          }
+        }
+        const unsatLocs = [...dbLocs, ...tbLocs].sort((a, b) => a - b);
+        allSubLocs.sort((a, b) => a - b);
+        subEntries.sort((a, b) => a.alpha.localeCompare(b.alpha) || a.loc - b.loc);
+        return { path: orderedPath, data: orderedData, pfgLocs, dbLocs, tbLocs, unsatLocs, allSubLocs, alphaLocs: subEntries.map(s => s.loc), subEntries };
+      };
+
+      const fwd = evaluateDirection(mainPath, chainData);
+      const rev = evaluateDirection([...mainPath].reverse(), [...chainData].reverse());
+
+      const cmpDir = (a, b) => {
+        let c = cmpArr(a.pfgLocs, b.pfgLocs); if (c !== 0) return c;
+        c = cmpArr(a.unsatLocs, b.unsatLocs); if (c !== 0) return c;
+        c = cmpArr(a.dbLocs, b.dbLocs); if (c !== 0) return c;
+        c = cmpArr(a.allSubLocs, b.allSubLocs); if (c !== 0) return c;
+        return cmpArr(a.alphaLocs, b.alphaLocs);
+      };
+
+      const isSymmetric = cmpDir(fwd, rev) === 0;
+      const best = cmpDir(fwd, rev) <= 0 ? fwd : rev;
+      const wrongDir = best === fwd ? rev : fwd;
+
+      // 立体異性体（cis/trans, E/Z）判定
+      let stereo = null;
+      if (best.dbLocs.length === 1 && best.tbLocs.length === 0 && (level === 'hs_std' || level === 'uni_intro')) {
+        const dbPos = best.dbLocs[0] - 1;
+        const uIdx = dbPos, vIdx = dbPos + 1;
+        if (uIdx > 0 && vIdx < best.path.length - 1) {
+          const uSubs = best.data[uIdx].subs;
+          const vSubs = best.data[vIdx].subs;
+          if (uSubs.length <= 1 && vSubs.length <= 1) {
+            const uIsH = uSubs.length === 0, vIsH = vSubs.length === 0;
+            const uChainRank = getChainSideCip(best.path, best.data, uIdx, -1, nodes);
+            const vChainRank = getChainSideCip(best.path, best.data, vIdx, +1, nodes);
+            const uSubRank = uIsH ? [1] : SUB_INFO[uSubs[0].type].cip;
+            const vSubRank = vIsH ? [1] : SUB_INFO[vSubs[0].type].cip;
+            const uDiff = cmpArr(uChainRank, uSubRank);
+            const vDiff = cmpArr(vChainRank, vSubRank);
+            if (uDiff !== 0 && vDiff !== 0) {
+              const is2Sub = uIsH && vIsH;
+              if (level === 'hs_std' && !is2Sub) return null;
+              const mainSameSide = Math.random() < 0.5;
+              const uHighIsMain = uDiff > 0, vHighIsMain = vDiff > 0;
+              const highSameSide = (uHighIsMain === vHighIsMain) ? mainSameSide : !mainSameSide;
+              stereo = {
+                bondIdx: dbPos,
+                mainSameSide,
+                ez: highSameSide ? 'Z' : 'E',
+                ct: mainSameSide ? 'cis' : 'trans',
+                is2Sub,
+                primaryStyle: level === 'hs_std' ? 'ct' : 'ez'
+              };
+            }
+          }
+        }
+      }
+
+      const naming = buildAcyclicNames(best, pfg, stereo);
+      const revNaming = isSymmetric ? null : buildAcyclicNames(wrongDir, pfg, stereo);
+      const layout = layoutAcyclic(best, nodes, edges, stereo);
+      if (!layout) return null;
+
+      return {
+        category: stereo ? (stereo.primaryStyle === 'ct' ? '鎖状アルケン（cis / trans）' : '鎖状アルケン（E / Z）') : `鎖状化合物（C${best.path.length}）`,
+        pinEn: naming.pinEn,
+        pinJa: naming.pinJa,
+        alts: naming.alts,
+        formula: formatFormula(calcAcyclicFormula(nodes, edges)),
+        accepted: naming.accepted,
+        pinCanonicals: [normalizeKey(naming.pinEn), normalizeKey(naming.pinJa)],
+        layout,
+        meta: {
+          mainChainLen: best.path.length,
+          isCyclic: false,
+          isBenzene: false,
+          pfg,
+          bondType: best.tbLocs.length > 0 && best.dbLocs.length > 0 ? 'enyn' : best.tbLocs.length > 0 ? 'yn' : best.dbLocs.length > 0 ? 'en' : 'an',
+          subs: best.subEntries.map(s => s.type),
+          stereo: stereo ? (stereo.primaryStyle === 'ct' ? stereo.ct : stereo.ez) : null,
+          stereoAlt: stereo && stereo.is2Sub ? (stereo.primaryStyle === 'ct' ? stereo.ez : stereo.ct) : null,
+          reverseAccepted: revNaming ? revNaming.accepted : [],
+          unsortedAccepted: naming.unsortedAccepted,
+          missingMultAccepted: naming.missingMultAccepted
+        }
+      };
+    }
+
+    function findPathDFS(start, goal, getNeighbors) {
+      const visited = new Set([start]);
+      const stack = [[start]];
+      while (stack.length) {
+        const path = stack.pop();
+        const cur = path[path.length - 1];
+        if (cur === goal) return path;
+        for (const nb of getNeighbors(cur)) {
+          if (!visited.has(nb.id)) {
+            visited.add(nb.id);
+            stack.push([...path, nb.id]);
+          }
+        }
+      }
+      return null;
+    }
+
+    function getChainSideCip(path, data, idx, dir, nodes) {
+      const nextIdx = idx + dir;
+      if (nextIdx < 0 || nextIdx >= path.length) return [1];
+      const n = nodes[path[nextIdx]];
+      if (n.terminalFG === 'COOH') return [6, 8, 8, 8];
+      if (n.terminalFG === 'CN') return [6, 7, 7, 7];
+      if (n.terminalFG === 'CHO') return [6, 8, 8, 1];
+      const atoms = [];
+      if (nextIdx + dir >= 0 && nextIdx + dir < path.length) atoms.push(6);
+      for (const s of data[nextIdx].subs) atoms.push(SUB_INFO[s.type].cip[0]);
+      while (atoms.length < 3) atoms.push(1);
+      atoms.sort((a, b) => b - a);
+      return [6, ...atoms];
+    }
+
+    function buildAcyclicNames(dirData, pfg, stereo) {
+      const L = dirData.path.length;
+      const groupSubs = (entries, reverseAlpha = false, omitMult = false) => {
+        const map = new Map();
+        for (const e of entries) {
+          if (!map.has(e.type)) map.set(e.type, []);
+          map.get(e.type).push(e.loc);
+        }
+        let keys = [...map.keys()].sort((a, b) => SUB_INFO[a].alpha.localeCompare(SUB_INFO[b].alpha));
+        if (reverseAlpha) keys.reverse();
+
+        const jaParts = [], enParts = [];
+        for (const k of keys) {
+          const locs = map.get(k).sort((a, b) => a - b);
+          const mJa = (!omitMult && locs.length > 1) ? MULT_JA[locs.length] : '';
+          const mEn = (!omitMult && locs.length > 1) ? MULT_EN[locs.length] : '';
+          jaParts.push(`${locs.join(',')}-${mJa}${SUB_INFO[k].ja}`);
+          enParts.push(`${locs.join(',')}-${mEn}${SUB_INFO[k].en}`);
+        }
+        return {
+          ja: jaParts.join('-'),
+          en: enParts.join('-'),
+          count: keys.length,
+          hasMult: [...map.values()].some(v => v.length > 1)
+        };
+      };
+
+      const subObj = groupSubs(dirData.subEntries, false, false);
+      const stereoList = [];
+      if (stereo) {
+        if (stereo.primaryStyle === 'ct') {
+          stereoList.push(`${stereo.ct}-`);
+          if (stereo.is2Sub) stereoList.push(`(${stereo.ez})-`);
+        } else {
+          stereoList.push(`(${stereo.ez})-`);
+          if (stereo.is2Sub) stereoList.push(`${stereo.ct}-`);
+        }
+      } else {
+        stereoList.push('');
+      }
+
+      const db = dirData.dbLocs, tb = dirData.tbLocs, pfgLocs = dirData.pfgLocs;
+
+      const makeCore = (oldStyle = false) => {
+        let ja = '', en = '';
+        const hasUnsat = db.length > 0 || tb.length > 0;
+        const isTerminal = pfg && FG_INFO[pfg].terminal;
+        const needPfgLoc = pfg && !isTerminal && !((pfg === 'CO' && L <= 4) || (L <= 2 && pfgLocs.length === 1));
+        const pfgMJa = pfgLocs.length > 1 ? MULT_JA[pfgLocs.length] : '';
+        const pfgMEn = pfgLocs.length > 1 ? MULT_EN[pfgLocs.length] : '';
+
+        if (!hasUnsat) {
+          if (!pfg) {
+            ja = ALKANE_JA[L]; en = ALKANE_EN[L];
+          } else if (pfg === 'COOH') {
+            ja = `${ALKANE_JA[L]}酸`; en = `${ALKANE_EN[L].slice(0, -1)}oic acid`;
+          } else if (pfg === 'CN') {
+            ja = `${ALKANE_JA[L]}ニトリル`; en = `${ALKANE_EN[L]}nitrile`;
+          } else if (pfg === 'CHO') {
+            ja = `${ALKANE_NOL_JA[L]}ナール`; en = `${ALKANE_EN[L].slice(0, -1)}al`;
+          } else if (pfg === 'CO') {
+            if (!needPfgLoc) {
+              ja = `${ALKANE_NOL_JA[L]}ノン`; en = `${ALKANE_EN[L].slice(0, -1)}one`;
+            } else if (oldStyle) {
+              ja = `${pfgLocs.join(',')}-${ALKANE_NOL_JA[L]}ノン`; en = `${pfgLocs.join(',')}-${ALKANE_EN[L].slice(0, -1)}one`;
+            } else {
+              ja = `${ALKANE_JA[L]}-${pfgLocs.join(',')}-${pfgMJa}オン`;
+              en = pfgLocs.length > 1
+                ? `${ALKANE_EN[L]}-${pfgLocs.join(',')}-${pfgMEn}one`
+                : `${ALKANE_EN[L].slice(0, -1)}-${pfgLocs.join(',')}-one`;
+            }
+          } else if (pfg === 'OH') {
+            if (!needPfgLoc) {
+              ja = `${ALKANE_NOL_JA[L]}ノール`; en = `${ALKANE_EN[L].slice(0, -1)}ol`;
+            } else if (oldStyle) {
+              ja = `${pfgLocs.join(',')}-${ALKANE_NOL_JA[L]}${pfgMJa}ノール`; en = `${pfgLocs.join(',')}-${ALKANE_EN[L].slice(0, -1)}${pfgMEn}ol`;
+            } else {
+              ja = `${ALKANE_JA[L]}-${pfgLocs.join(',')}-${pfgMJa}オール`;
+              en = pfgLocs.length > 1
+                ? `${ALKANE_EN[L]}-${pfgLocs.join(',')}-${pfgMEn}ol`
+                : `${ALKANE_EN[L].slice(0, -1)}-${pfgLocs.join(',')}-ol`;
+            }
+          } else if (pfg === 'SH') {
+            if (oldStyle) {
+              ja = `${pfgLocs.join(',')}-${ALKANE_JA[L]}チオール`; en = `${pfgLocs.join(',')}-${ALKANE_EN[L]}thiol`;
+            } else {
+              ja = `${ALKANE_JA[L]}-${pfgLocs.join(',')}-チオール`; en = `${ALKANE_EN[L]}-${pfgLocs.join(',')}-thiol`;
+            }
+          } else if (pfg === 'NH2') {
+            if (!needPfgLoc) {
+              ja = `${ALKANE_JA[L]}アミン`; en = `${ALKANE_EN[L].slice(0, -1)}amine`;
+            } else if (oldStyle) {
+              ja = `${pfgLocs.join(',')}-${ALKANE_JA[L]}アミン`; en = `${pfgLocs.join(',')}-${ALKANE_EN[L].slice(0, -1)}amine`;
+            } else {
+              ja = `${ALKANE_JA[L]}-${pfgLocs.join(',')}-アミン`; en = `${ALKANE_EN[L].slice(0, -1)}-${pfgLocs.join(',')}-amine`;
+            }
+          }
+        } else {
+          const stemJa = ALKANE_STEM_JA[L];
+          const stemEn = ALKANE_STEM_EN[L];
+          const needDbLoc = db.length > 0 && !(L <= 3 && tb.length === 0 && !pfg);
+          const needTbLoc = tb.length > 0 && !(L <= 3 && db.length === 0 && !pfg);
+
+          if (!pfg) {
+            if (db.length === 1 && tb.length === 0) {
+              if (!needDbLoc) {
+                ja = ALKENE_OLD_JA[L]; en = `${stemEn}ene`;
+              } else if (oldStyle) {
+                ja = `${db[0]}-${ALKENE_OLD_JA[L]}`; en = `${db[0]}-${stemEn}ene`;
+              } else {
+                ja = `${stemJa}-${db[0]}-エン`; en = `${stemEn}-${db[0]}-ene`;
+              }
+            } else if (tb.length === 1 && db.length === 0) {
+              if (!needTbLoc) {
+                ja = ALKYNE_OLD_JA[L]; en = `${stemEn}yne`;
+              } else if (oldStyle) {
+                ja = `${tb[0]}-${ALKYNE_OLD_JA[L]}`; en = `${tb[0]}-${stemEn}yne`;
+              } else {
+                ja = `${stemJa}-${tb[0]}-イン`; en = `${stemEn}-${tb[0]}-yne`;
+              }
+            } else {
+              if (oldStyle) {
+                ja = `${db.join(',')}-${ALKENE_OLD_JA[L]}-${tb.join(',')}-イン`; en = `${db.join(',')}-${stemEn}en-${tb.join(',')}-yne`;
+              } else {
+                ja = `${stemJa}-${db.join(',')}-エン-${tb.join(',')}-イン`; en = `${stemEn}-${db.join(',')}-en-${tb.join(',')}-yne`;
+              }
+            }
+          } else {
+            const keepE = pfg === 'CN' || pfg === 'SH';
+            const unsatJa = (db.length ? `-${db.join(',')}-エン` : '') + (tb.length ? `-${tb.join(',')}-イン` : '');
+            const unsatEn = (db.length ? `-${db.join(',')}-${keepE && !tb.length ? 'ene' : 'en'}` : '') +
+                            (tb.length ? `-${tb.join(',')}-${keepE ? 'yne' : 'yn'}` : '');
+            const tailJa = isTerminal ? FG_INFO[pfg].jaSuffix : `-${pfgLocs.join(',')}-${FG_INFO[pfg].jaSuffix}`;
+            const tailEn = isTerminal ? FG_INFO[pfg].enSuffix : `-${pfgLocs.join(',')}-${FG_INFO[pfg].enSuffix}`;
+            ja = `${stemJa}${unsatJa}${tailJa}`;
+            en = `${stemEn}${unsatEn}${tailEn}`;
+          }
+        }
+        return { ja, en };
+      };
+
+      const joinParts = (st, pref, core) => {
+        if (!pref) return `${st}${core}`;
+        return /^[0-9]/.test(core) ? `${st}${pref}-${core}` : `${st}${pref}${core}`;
+      };
+
+      const pinCore = makeCore(false);
+      const oldCore = makeCore(true);
+      const pinEn = joinParts(stereoList[0], subObj.en, pinCore.en);
+      const pinJa = joinParts(stereoList[0], subObj.ja, pinCore.ja);
+
+      const altsSet = new Set();
+      const acceptedSet = new Set([pinEn, pinJa]);
+      const addAlt = (s, display = true) => {
+        if (!s) return;
+        acceptedSet.add(s);
+        if (display && s !== pinEn && s !== pinJa) altsSet.add(s);
+      };
+
+      for (let i = 0; i < stereoList.length; i++) {
+        addAlt(joinParts(stereoList[i], subObj.en, pinCore.en), i > 0);
+        addAlt(joinParts(stereoList[i], subObj.ja, pinCore.ja), i > 0);
+        addAlt(joinParts(stereoList[i], subObj.en, oldCore.en), true);
+        addAlt(joinParts(stereoList[i], subObj.ja, oldCore.ja), true);
+      }
+
+      // 慣用名・代表的な別表記
+      if (L === 3 && pfg === 'CO' && !subObj.en && !db.length && !tb.length) {
+        addAlt('acetone'); addAlt('アセトン'); addAlt('propan-2-one'); addAlt('プロパン-2-オン');
+      }
+      if (L === 4 && pfg === 'CO' && !subObj.en && !db.length && !tb.length) {
+        addAlt('butan-2-one'); addAlt('2-butanone'); addAlt('ブタン-2-オン'); addAlt('2-ブタノン'); addAlt('メチルエチルケトン');
+      }
+      if (L === 3 && pfg === 'COOH' && !subObj.en && !db.length) { addAlt('propionic acid'); addAlt('プロピオン酸'); }
+      if (L === 4 && pfg === 'COOH' && !subObj.en && !db.length) { addAlt('butyric acid'); addAlt('酪酸'); }
+      if (L === 3 && pfg === 'CHO' && !subObj.en && !db.length) { addAlt('propionaldehyde'); addAlt('プロピオンアルデヒド'); }
+      if (L === 3 && !pfg && subObj.en === '2-methyl' && !db.length) {
+        addAlt('isobutane'); addAlt('イソブタン'); addAlt('methylpropane'); addAlt('メチルプロパン');
+      }
+      if (L === 3 && !pfg && subObj.en === '2,2-dimethyl' && !db.length) {
+        addAlt('neopentane'); addAlt('ネオペンタン'); addAlt('dimethylpropane'); addAlt('ジメチルプロパン');
+      }
+      if (L === 4 && !pfg && subObj.en === '2-methyl' && !db.length) {
+        addAlt('isopentane'); addAlt('イソペンタン'); addAlt('methylbutane'); addAlt('メチルブタン');
+      }
+      if (L === 3 && pfg === 'OH' && pfgLocs[0] === 2 && !subObj.en) {
+        addAlt('isopropanol'); addAlt('isopropyl alcohol'); addAlt('イソプロパノール'); addAlt('イソプロピルアルコール');
+      }
+      if (L === 3 && !pfg && !subObj.en && db.length === 1 && !tb.length) {
+        addAlt('propylene'); addAlt('プロピレン'); addAlt('prop-1-ene');
+      }
+
+      const unsortedAccepted = [];
+      if (subObj.count >= 2) {
+        const revSub = groupSubs(dirData.subEntries, true, false);
+        unsortedAccepted.push(joinParts(stereoList[0], revSub.en, pinCore.en), joinParts(stereoList[0], revSub.ja, pinCore.ja));
+      }
+      const missingMultAccepted = [];
+      if (subObj.hasMult) {
+        const noM = groupSubs(dirData.subEntries, false, true);
+        missingMultAccepted.push(joinParts(stereoList[0], noM.en, pinCore.en), joinParts(stereoList[0], noM.ja, pinCore.ja));
+      }
+
+      return { pinEn, pinJa, alts: [...altsSet], accepted: [...acceptedSet], unsortedAccepted, missingMultAccepted };
+    }
+
+    function calcAcyclicFormula(nodes, edges) {
+      const counts = { C: 0, H: 0 };
+      const addAtom = (el, n = 1) => { counts[el] = (counts[el] || 0) + n; };
+      for (const n of nodes) {
+        addAtom('C', 1);
+        let used = edges.filter(e => e.u === n.id || e.v === n.id).reduce((s, e) => s + e.order, 0);
+        if (n.terminalFG === 'COOH') { addAtom('O', 2); addAtom('H', 1); used += 3; }
+        else if (n.terminalFG === 'CHO') { addAtom('O', 1); addAtom('H', 1); used += 3; }
+        else if (n.terminalFG === 'CN') { addAtom('N', 1); used += 3; }
+        for (const s of n.subs) {
+          used += (s.type === 'CO' ? 2 : 1);
+          const atoms = FG_INFO[s.type] ? FG_INFO[s.type].atoms : SUB_INFO[s.type].atoms;
+          for (const [el, cnt] of Object.entries(atoms)) addAtom(el, cnt);
+        }
+        const h = Math.max(0, 4 - used);
+        if (h > 0) addAtom('H', h);
+      }
+      return counts;
+    }
+
+    // =========================================================================
+    // 5. 単環・ベンゼン環の生成＆決定論的IUPACソルバー
+    // =========================================================================
+    function generateCycloalkaneProblem(level) {
+      const ringSize = pick([5, 6]);
+      const hasDouble = level !== 'hs_basic' && Math.random() < 0.35;
+      const ringSubs = Array.from({ length: ringSize }, () => []);
+      const numSubs = level === 'hs_basic' ? 1 : randInt(1, 2);
+
+      const pool = level === 'hs_basic'
+        ? ['OH', 'methyl', 'ethyl', 'chloro', 'bromo']
+        : level === 'hs_std'
+          ? ['OH', 'CO', 'methyl', 'ethyl', 'chloro', 'bromo', 'methoxy']
+          : ['OH', 'CO', 'NH2', 'SH', 'nitro', 'methoxy', 'methyl', 'ethyl', 'chloro', 'bromo'];
+
+      for (let i = 0; i < numSubs; i++) {
+        const pos = randInt(0, ringSize - 1);
+        const type = pick(pool);
+        if (hasDouble && (pos === 0 || pos === 1) && ['OH', 'CO', 'NH2', 'SH', 'nitro', 'methoxy'].includes(type)) continue;
+        if (ringSubs[pos].length > 0 && (type === 'CO' || ringSubs[pos].includes('CO') || ['OH', 'NH2', 'SH', 'nitro', 'methoxy'].includes(type))) continue;
+        if (ringSubs[pos].length >= 2) continue;
+        ringSubs[pos].push(type);
+      }
+
+      let pfg = null, bestPrio = 99;
+      for (const arr of ringSubs) {
+        for (const t of arr) {
+          if (FG_INFO[t] && FG_INFO[t].prio < bestPrio) { bestPrio = FG_INFO[t].prio; pfg = t; }
+        }
+      }
+
+      const evalRingDir = (start, step) => {
+        const order = [];
+        for (let k = 0; k < ringSize; k++) order.push((start + step * k + ringSize * 10) % ringSize);
+        const posMap = new Map();
+        order.forEach((v, idx) => posMap.set(v, idx + 1));
+
+        let dbLoc = null;
+        if (hasDouble) {
+          const p0 = posMap.get(0), p1 = posMap.get(1);
+          if (Math.abs(p0 - p1) !== 1) return null;
+          dbLoc = Math.min(p0, p1);
+        }
+
+        const pfgLocs = [], allSubLocs = [], subEntries = [];
+        for (let i = 0; i < ringSize; i++) {
+          const v = order[i], loc = i + 1;
+          for (const t of ringSubs[v]) {
+            if (t === pfg) pfgLocs.push(loc);
+            else {
+              const sk = t === 'OH' ? 'hydroxy'
+                : t === 'CO' ? 'oxo'
+                : t === 'SH' ? 'sulfanyl'
+                : t === 'NH2' ? 'amino'
+                : t;
+              if (!SUB_INFO[sk]) return null;
+              // 不変条件：単環で COOH/CN/CHO がない場合に oxo が副置換基になることを禁止
+              if (sk === 'oxo' && !['COOH', 'CN', 'CHO'].includes(pfg)) return null;
+              allSubLocs.push(loc);
+              subEntries.push({ loc, type: sk, alpha: SUB_INFO[sk].alpha });
+            }
+          }
+        }
+        allSubLocs.sort((a, b) => a - b);
+        subEntries.sort((a, b) => a.alpha.localeCompare(b.alpha) || a.loc - b.loc);
+        return { order, pfgLocs, dbLocs: dbLoc ? [dbLoc] : [], allSubLocs, alphaLocs: subEntries.map(s => s.loc), subEntries };
+      };
+
+      const candidates = [];
+      for (let s = 0; s < ringSize; s++) {
+        const c1 = evalRingDir(s, 1), c2 = evalRingDir(s, -1);
+        if (c1) candidates.push(c1);
+        if (c2) candidates.push(c2);
+      }
+
+      const cmpRing = (a, b) => {
+        let c = cmpArr(a.pfgLocs, b.pfgLocs); if (c !== 0) return c;
+        c = cmpArr(a.dbLocs, b.dbLocs); if (c !== 0) return c;
+        c = cmpArr(a.allSubLocs, b.allSubLocs); if (c !== 0) return c;
+        return cmpArr(a.alphaLocs, b.alphaLocs);
+      };
+
+      candidates.sort(cmpRing);
+      const best = candidates[0];
+      const revStart = best.order[0];
+      const revStep = (best.order[1] - best.order[0] + ringSize) % ringSize === 1 ? -1 : 1;
+      const wrongDir = evalRingDir(revStart, revStep);
+
+      const buildRingName = (d, reverseAlpha = false, omitMult = false) => {
+        const map = new Map();
+        for (const e of d.subEntries) {
+          if (!map.has(e.type)) map.set(e.type, []);
+          map.get(e.type).push(e.loc);
+        }
+        let keys = [...map.keys()].sort((a, b) => SUB_INFO[a].alpha.localeCompare(SUB_INFO[b].alpha));
+        if (reverseAlpha) keys.reverse();
+
+        const isSingleSubNoPfgNoDb = !pfg && !hasDouble && d.subEntries.length === 1;
+        const jaSubs = [], enSubs = [];
+        for (const k of keys) {
+          const locs = map.get(k).sort((a, b) => a - b);
+          const mJa = (!omitMult && locs.length > 1) ? MULT_JA[locs.length] : '';
+          const mEn = (!omitMult && locs.length > 1) ? MULT_EN[locs.length] : '';
+          if (isSingleSubNoPfgNoDb) {
+            jaSubs.push(SUB_INFO[k].ja);
+            enSubs.push(SUB_INFO[k].en);
+          } else {
+            jaSubs.push(`${locs.join(',')}-${mJa}${SUB_INFO[k].ja}`);
+            enSubs.push(`${locs.join(',')}-${mEn}${SUB_INFO[k].en}`);
+          }
+        }
+        const prefJa = jaSubs.join('-'), prefEn = enSubs.join('-');
+        const baseJa = hasDouble ? (ringSize === 5 ? 'シクロペンテン' : 'シクロヘキセン') : `シクロ${ALKANE_JA[ringSize]}`;
+        const baseEn = hasDouble ? (ringSize === 5 ? 'cyclopentene' : 'cyclohexene') : `cyclo${ALKANE_EN[ringSize]}`;
+
+        let coreJa = baseJa, coreEn = baseEn;
+        const alts = [];
+        if (pfg) {
+          const stemJa = ringSize === 5 ? 'シクロペンタ' : 'シクロヘキサ';
+          const stemEn = ringSize === 5 ? 'cyclopent' : 'cyclohex';
+          if (!hasDouble) {
+            if (pfg === 'OH') {
+              coreJa = d.pfgLocs.length === 1 ? `${stemJa}ノール` : `シクロ${ALKANE_JA[ringSize]}-${d.pfgLocs.join(',')}-ジオール`;
+              coreEn = d.pfgLocs.length === 1 ? `${stemEn}anol` : `cyclo${ALKANE_EN[ringSize]}-${d.pfgLocs.join(',')}-diol`;
+              if (d.pfgLocs.length === 1) {
+                alts.push(prefEn ? `${prefEn}cyclo${ALKANE_EN[ringSize].slice(0, -1)}-1-ol` : `cyclo${ALKANE_EN[ringSize].slice(0, -1)}-1-ol`);
+                alts.push(prefJa ? `${prefJa}シクロ${ALKANE_JA[ringSize]}-1-オール` : `シクロ${ALKANE_JA[ringSize]}-1-オール`);
+              }
+            } else if (pfg === 'CO') {
+              coreJa = `${stemJa}ノン`; coreEn = `${stemEn}anone`;
+            } else if (pfg === 'SH') {
+              coreJa = `シクロ${ALKANE_JA[ringSize]}チオール`; coreEn = `cyclo${ALKANE_EN[ringSize]}thiol`;
+            } else if (pfg === 'NH2') {
+              coreJa = `シクロ${ALKANE_JA[ringSize]}アミン`; coreEn = `${stemEn}anamine`;
+            }
+          } else {
+            const dbL = d.dbLocs[0];
+            const stemShortJa = ringSize === 5 ? 'シクロペント' : 'シクロヘキス';
+            const keepE = pfg === 'SH';
+            coreJa = `${stemShortJa}-${dbL}-エン-1-${FG_INFO[pfg].jaSuffix}`;
+            coreEn = `${stemEn}-${dbL}-${keepE ? 'ene' : 'en'}-1-${FG_INFO[pfg].enSuffix}`;
+            alts.push(prefEn ? `${prefEn}-${dbL}-${baseEn}-1-${FG_INFO[pfg].enSuffix}` : `${dbL}-${baseEn}-1-${FG_INFO[pfg].enSuffix}`);
+            alts.push(prefJa ? `${prefJa}-${dbL}-${baseJa}-1-${FG_INFO[pfg].jaSuffix}` : `${dbL}-${baseJa}-1-${FG_INFO[pfg].jaSuffix}`);
+          }
+        } else if (hasDouble && d.subEntries.length > 0 && d.dbLocs[0] !== 1) {
+          const stemShortJa = ringSize === 5 ? 'シクロペント' : 'シクロヘキス';
+          coreJa = `${stemShortJa}-${d.dbLocs[0]}-エン`;
+          coreEn = `${ringSize === 5 ? 'cyclopent' : 'cyclohex'}-${d.dbLocs[0]}-ene`;
+        }
+
+        const pinEn = prefEn ? `${prefEn}${coreEn}` : coreEn;
+        const pinJa = prefJa ? `${prefJa}${coreJa}` : coreJa;
+        if (isSingleSubNoPfgNoDb) alts.push(`1-${pinEn}`, `1-${pinJa}`);
+        return { pinEn, pinJa, alts, hasMult: [...map.values()].some(v => v.length > 1), subTypesCount: keys.length };
+      };
+
+      const mainRes = buildRingName(best);
+      const revRes = wrongDir && cmpRing(best, wrongDir) !== 0 ? buildRingName(wrongDir) : null;
+
+      const counts = { C: ringSize, H: 0 };
+      const addAtom = (el, n = 1) => { counts[el] = (counts[el] || 0) + n; };
+      for (let i = 0; i < ringSize; i++) {
+        let used = 2 + (hasDouble && (i === 0 || i === 1) ? 1 : 0);
+        for (const t of ringSubs[i]) {
+          used += (t === 'CO' ? 2 : 1);
+          const atoms = FG_INFO[t] ? FG_INFO[t].atoms : SUB_INFO[t].atoms;
+          for (const [el, cnt] of Object.entries(atoms)) addAtom(el, cnt);
+        }
+        addAtom('H', Math.max(0, 4 - used));
+      }
+
+      return {
+        category: hasDouble ? '単環式アルケン' : '単環式化合物',
+        pinEn: mainRes.pinEn,
+        pinJa: mainRes.pinJa,
+        alts: mainRes.alts,
+        formula: formatFormula(counts),
+        accepted: [mainRes.pinEn, mainRes.pinJa, ...mainRes.alts],
+        pinCanonicals: [normalizeKey(mainRes.pinEn), normalizeKey(mainRes.pinJa)],
+        layout: layoutRing(ringSize, ringSubs, best.order, hasDouble ? [0, 1] : null, false),
+        meta: {
+          mainChainLen: ringSize,
+          isCyclic: true,
+          isBenzene: false,
+          pfg,
+          bondType: hasDouble ? 'en' : 'an',
+          subs: best.subEntries.map(s => s.type),
+          stereo: null,
+          reverseAccepted: revRes ? [revRes.pinEn, revRes.pinJa, ...revRes.alts] : [],
+          unsortedAccepted: mainRes.subTypesCount >= 2 ? [buildRingName(best, true, false).pinEn, buildRingName(best, true, false).pinJa] : [],
+          missingMultAccepted: mainRes.hasMult ? [buildRingName(best, false, true).pinEn, buildRingName(best, false, true).pinJa] : []
+        }
+      };
+    }
+
+    // ベンゼン環（全問題が7カテゴリパーツで系統名として確実に組み立て可能＋慣用名・o/m/pも完全収録）
+    function generateBenzeneProblem(level) {
+      const subs = [null, null, null, null, null, null];
+      const numSubs = pick([1, 2, 2, 2, 3]);
+      const pool = level === 'uni_intro'
+        ? ['OH', 'NH2', 'nitro', 'methoxy', 'cyano', 'methyl', 'ethyl', 'chloro', 'bromo', 'fluoro']
+        : ['OH', 'NH2', 'nitro', 'methoxy', 'methyl', 'chloro', 'bromo'];
+
+      const positions = shuffle([0, 1, 2, 3, 4, 5]).slice(0, numSubs);
+      for (const p of positions) subs[p] = pick(pool);
+
+      const evalDir = (start, step) => {
+        const order = [];
+        for (let k = 0; k < 6; k++) order.push((start + step * k + 60) % 6);
+        const allLocs = [], subEntries = [];
+        for (let i = 0; i < 6; i++) {
+          const t = subs[order[i]];
+          if (!t) continue;
+          const sk = t === 'OH' ? 'hydroxy' : t === 'NH2' ? 'amino' : t;
+          allLocs.push(i + 1);
+          subEntries.push({ loc: i + 1, type: sk, alpha: SUB_INFO[sk].alpha });
+        }
+        allLocs.sort((a, b) => a - b);
+        subEntries.sort((a, b) => a.alpha.localeCompare(b.alpha) || a.loc - b.loc);
+        return { order, allLocs, alphaLocs: subEntries.map(s => s.loc), subEntries };
+      };
+
+      const cands = [];
+      for (let s = 0; s < 6; s++) {
+        cands.push(evalDir(s, 1), evalDir(s, -1));
+      }
+      cands.sort((a, b) => cmpArr(a.allLocs, b.allLocs) || cmpArr(a.alphaLocs, b.alphaLocs));
+      const best = cands[0];
+      const revStart = best.order[0];
+      const revStep = (best.order[1] - best.order[0] + 6) % 6 === 1 ? -1 : 1;
+      const wrongDir = evalDir(revStart, revStep);
+
+      const formatSubList = (entries, omitSingle = false, omp = null, revAlpha = false, omitMult = false) => {
+        const map = new Map();
+        for (const e of entries) {
+          if (!map.has(e.type)) map.set(e.type, []);
+          map.get(e.type).push(e.loc);
+        }
+        let keys = [...map.keys()].sort((a, b) => SUB_INFO[a].alpha.localeCompare(SUB_INFO[b].alpha));
+        if (revAlpha) keys.reverse();
+        const ja = [], en = [];
+        for (const k of keys) {
+          const locs = map.get(k).sort((a, b) => a - b);
+          const mJa = (!omitMult && locs.length > 1) ? MULT_JA[locs.length] : '';
+          const mEn = (!omitMult && locs.length > 1) ? MULT_EN[locs.length] : '';
+          if (omp) {
+            ja.push(`${omp}-${mJa}${SUB_INFO[k].ja}`);
+            en.push(`${omp}-${mEn}${SUB_INFO[k].en}`);
+          } else if (omitSingle) {
+            ja.push(SUB_INFO[k].ja);
+            en.push(SUB_INFO[k].en);
+          } else {
+            ja.push(`${locs.join(',')}-${mJa}${SUB_INFO[k].ja}`);
+            en.push(`${locs.join(',')}-${mEn}${SUB_INFO[k].en}`);
+          }
+        }
+        return { ja: ja.join('-'), en: en.join('-'), count: keys.length, hasMult: [...map.values()].some(v => v.length > 1) };
+      };
+
+      const activeSubs = subs.filter(Boolean);
+      const subObj = formatSubList(best.subEntries, activeSubs.length === 1, null);
+      const pinEn = `${subObj.en}benzene`;
+      const pinJa = `${subObj.ja}ベンゼン`;
+
+      const altsSet = new Set();
+      const acceptedSet = new Set([pinEn, pinJa]);
+      const addAlt = (s) => { if (s && s !== pinEn && s !== pinJa) { altsSet.add(s); acceptedSet.add(s); } };
+
+      // 1置換の代表慣用名
+      if (activeSubs.length === 1) {
+        const t = activeSubs[0];
+        if (t === 'methyl') { addAlt('toluene'); addAlt('トルエン'); }
+        if (t === 'OH') { addAlt('phenol'); addAlt('フェノール'); }
+        if (t === 'NH2') { addAlt('aniline'); addAlt('アニリン'); }
+        if (t === 'methoxy') { addAlt('anisole'); addAlt('アニソール'); }
+        if (t === 'cyano') { addAlt('benzonitrile'); addAlt('ベンゾニトリル'); }
+      }
+
+      // 2置換の o/m/p 表記と慣用名
+      if (activeSubs.length === 2) {
+        const loc2 = best.allLocs[1];
+        const ompChar = loc2 === 2 ? 'o' : loc2 === 3 ? 'm' : loc2 === 4 ? 'p' : null;
+        if (ompChar) {
+          if (best.subEntries[0].type === best.subEntries[1].type) {
+            const t = best.subEntries[0].type;
+            addAlt(`${ompChar}-di${SUB_INFO[t].en}benzene`);
+            addAlt(`${ompChar}-ジ${SUB_INFO[t].ja}ベンゼン`);
+            if (t === 'methyl') { addAlt(`${ompChar}-xylene`); addAlt(`${ompChar}-キシレン`); }
+          } else {
+            const t0 = best.subEntries[0].type, t1 = best.subEntries[1].type;
+            addAlt(`${ompChar}-${SUB_INFO[t0].en}${SUB_INFO[t1].en}benzene`);
+            addAlt(`${ompChar}-${SUB_INFO[t0].ja}${SUB_INFO[t1].ja}ベンゼン`);
+            // 慣用親名（phenol / aniline / toluene）基準の別解も収録
+            const pair = [t0, t1];
+            if (pair.includes('hydroxy') && pair.includes('methyl')) {
+              addAlt(`${ompChar}-cresol`); addAlt(`${ompChar}-クレゾール`);
+              addAlt(`${loc2}-methylphenol`); addAlt(`${ompChar}-methylphenol`);
+            } else if (pair.includes('hydroxy')) {
+              const other = t0 === 'hydroxy' ? t1 : t0;
+              addAlt(`${loc2}-${SUB_INFO[other].en}phenol`); addAlt(`${ompChar}-${SUB_INFO[other].en}phenol`);
+              addAlt(`${loc2}-${SUB_INFO[other].ja}フェノール`);
+            } else if (pair.includes('amino')) {
+              const other = t0 === 'amino' ? t1 : t0;
+              addAlt(`${loc2}-${SUB_INFO[other].en}aniline`); addAlt(`${ompChar}-${SUB_INFO[other].en}aniline`);
+              addAlt(`${loc2}-${SUB_INFO[other].ja}アニリン`);
+            } else if (pair.includes('methyl')) {
+              const other = t0 === 'methyl' ? t1 : t0;
+              addAlt(`${loc2}-${SUB_INFO[other].en}toluene`); addAlt(`${ompChar}-${SUB_INFO[other].en}toluene`);
+              addAlt(`${loc2}-${SUB_INFO[other].ja}トルエン`);
+            }
+          }
+        }
+      }
+
+      const counts = { C: 6, H: 6 - activeSubs.length };
+      const addAtom = (el, n = 1) => { counts[el] = (counts[el] || 0) + n; };
+      for (const t of activeSubs) {
+        const atoms = FG_INFO[t] ? FG_INFO[t].atoms : SUB_INFO[t].atoms;
+        for (const [el, cnt] of Object.entries(atoms)) addAtom(el, cnt);
+      }
+
+      const reverseAccepted = [];
+      if (cmpArr(best.allLocs, wrongDir.allLocs) !== 0) {
+        const wSub = formatSubList(wrongDir.subEntries, false, null);
+        reverseAccepted.push(`${wSub.en}benzene`, `${wSub.ja}ベンゼン`);
+      }
+      const unsortedAccepted = subObj.count >= 2 ? [
+        `${formatSubList(best.subEntries, false, null, true, false).en}benzene`,
+        `${formatSubList(best.subEntries, false, null, true, false).ja}ベンゼン`
+      ] : [];
+      const missingMultAccepted = subObj.hasMult ? [
+        `${formatSubList(best.subEntries, false, null, false, true).en}benzene`,
+        `${formatSubList(best.subEntries, false, null, false, true).ja}ベンゼン`
+      ] : [];
+
+      return {
+        category: '芳香族化合物（ベンゼン環）',
+        pinEn,
+        pinJa,
+        alts: [...altsSet],
+        formula: formatFormula(counts),
+        accepted: [...acceptedSet],
+        pinCanonicals: [normalizeKey(pinEn), normalizeKey(pinJa)],
+        layout: layoutRing(6, subs.map(s => (s ? [s] : [])), best.order, null, true),
+        meta: {
+          mainChainLen: 6,
+          isCyclic: true,
+          isBenzene: true,
+          pfg: null,
+          bondType: 'an',
+          subs: best.subEntries.map(s => s.type),
+          stereo: null,
+          reverseAccepted,
+          unsortedAccepted,
+          missingMultAccepted
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. 単一不斉炭素の R/S 問題（CIP順位則で厳密算出）
+    // =========================================================================
+    function generateRSProblem() {
+      const templates = [
+        { left: 'CH3', right: 'C2H5', sub: 'OH', pfg: 'OH', len: 4, jaBase: 'ブタン-2-オール', oldJa: '2-ブタノール', enBase: 'butan-2-ol', oldEn: '2-butanol', commonEn: null, commonJa: null, atoms: { C: 4, H: 10, O: 1 } },
+        { left: 'CH3', right: 'C2H5', sub: 'chloro', pfg: null, len: 4, jaBase: '2-クロロブタン', oldJa: null, enBase: '2-chlorobutane', oldEn: null, commonEn: null, commonJa: null, atoms: { C: 4, H: 9, Cl: 1 } },
+        { left: 'CH3', right: 'C2H5', sub: 'bromo', pfg: null, len: 4, jaBase: '2-ブロモブタン', oldJa: null, enBase: '2-bromobutane', oldEn: null, commonEn: null, commonJa: null, atoms: { C: 4, H: 9, Br: 1 } },
+        { left: 'CH3', right: 'C2H5', sub: 'NH2', pfg: 'NH2', len: 4, jaBase: 'ブタン-2-アミン', oldJa: '2-ブタンアミン', enBase: 'butan-2-amine', oldEn: '2-butanamine', commonEn: null, commonJa: null, atoms: { C: 4, H: 11, N: 1 } },
+        { left: 'CH3', right: 'C2H5', sub: 'SH', pfg: 'SH', len: 4, jaBase: 'ブタン-2-チオール', oldJa: '2-ブタンチオール', enBase: 'butane-2-thiol', oldEn: '2-butanethiol', commonEn: null, commonJa: null, atoms: { C: 4, H: 10, S: 1 } },
+        { left: 'COOH', right: 'CH3', sub: 'OH', pfg: 'COOH', len: 3, jaBase: '2-ヒドロキシプロパン酸', oldJa: null, enBase: '2-hydroxypropanoic acid', oldEn: null, commonEn: 'lactic acid', commonJa: '乳酸', atoms: { C: 3, H: 6, O: 3 } },
+        { left: 'COOH', right: 'CH3', sub: 'NH2', pfg: 'COOH', len: 3, jaBase: '2-アミノプロパン酸', oldJa: null, enBase: '2-aminopropanoic acid', oldEn: null, commonEn: 'alanine', commonJa: 'アラニン', atoms: { C: 3, H: 7, N: 1, O: 2 } },
+        { left: 'CH3', right: 'C3H7', sub: 'OH', pfg: 'OH', len: 5, jaBase: 'ペンタン-2-オール', oldJa: '2-ペンタノール', enBase: 'pentan-2-ol', oldEn: '2-pentanol', commonEn: null, commonJa: null, atoms: { C: 5, H: 12, O: 1 } }
+      ];
+
+      const t = pick(templates);
+      const subWedge = Math.random() < 0.5;
+
+      const cipOf = (key) => {
+        if (key === 'H') return [1];
+        if (key === 'CH3') return [6, 1, 1, 1];
+        if (key === 'C2H5') return [6, 6, 1, 1];
+        if (key === 'C3H7') return [6, 6, 1, 1, 6];
+        if (key === 'COOH') return [6, 8, 8, 8];
+        if (key === 'OH') return [8, 1];
+        if (key === 'SH') return [16, 1];
+        if (key === 'NH2') return [7, 1, 1];
+        return SUB_INFO[key].cip;
+      };
+
+      const L = 46;
+      const rad = (deg) => (deg * Math.PI) / 180;
+      const vLeft  = { x: Math.cos(rad(150)), y: Math.sin(rad(150)), z: 0 };
+      const vRight = { x: Math.cos(rad(30)),  y: Math.sin(rad(30)),  z: 0 };
+      const vUpL   = { x: Math.cos(rad(-115)), y: Math.sin(rad(-115)), z: subWedge ? 1 : -1 };
+      const vUpR   = { x: Math.cos(rad(-65)),  y: Math.sin(rad(-65)),  z: subWedge ? -1 : 1 };
+
+      const groups = [
+        { key: t.left,  vec: vLeft,  cip: cipOf(t.left) },
+        { key: t.right, vec: vRight, cip: cipOf(t.right) },
+        { key: t.sub,   vec: vUpL,   cip: cipOf(t.sub) },
+        { key: 'H',     vec: vUpR,   cip: cipOf('H') }
+      ];
+      groups.sort((a, b) => cmpArr(b.cip, a.cip));
+
+      const toRH = (v) => [v.x, -v.y, v.z];
+      const p1 = toRH(groups[0].vec), p2 = toRH(groups[1].vec), p3 = toRH(groups[2].vec), p4 = toRH(groups[3].vec);
+      const a = [p1[0] - p4[0], p1[1] - p4[1], p1[2] - p4[2]];
+      const b = [p2[0] - p4[0], p2[1] - p4[1], p2[2] - p4[2]];
+      const c = [p3[0] - p4[0], p3[1] - p4[1], p3[2] - p4[2]];
+      const det = a[0] * (b[1] * c[2] - b[2] * c[1])
+                - a[1] * (b[0] * c[2] - b[2] * c[0])
+                + a[2] * (b[0] * c[1] - b[1] * c[0]);
+      const rs = det < 0 ? 'R' : 'S';
+
+      const atoms = [], bonds = [];
+      const addA = (x, y, el, exp, skel, mainIdx = null) => {
+        const id = atoms.length;
+        atoms.push({ id, x, y, el, explicitLabel: exp, skeletalLabel: skel, mainIdx });
+        return id;
+      };
+
+      const cChiral = addA(0, 0, 'C', 'CH', '', 2);
+      const cLeft = addA(vLeft.x * L, vLeft.y * L, 'C', t.left === 'COOH' ? 'COOH' : 'CH3', t.left === 'COOH' ? 'COOH' : '', 1);
+      bonds.push({ u: cChiral, v: cLeft, order: 1, style: 'plain', isMain: true });
+
+      const xR1 = vRight.x * L, yR1 = vRight.y * L;
+      if (t.right === 'CH3') {
+        const cR1 = addA(xR1, yR1, 'C', 'CH3', '', 3);
+        bonds.push({ u: cChiral, v: cR1, order: 1, style: 'plain', isMain: true });
+      } else if (t.right === 'C2H5') {
+        const cR1 = addA(xR1, yR1, 'C', 'CH2', '', 3);
+        bonds.push({ u: cChiral, v: cR1, order: 1, style: 'plain', isMain: true });
+        const cR2 = addA(xR1 + Math.cos(rad(-30)) * L, yR1 + Math.sin(rad(-30)) * L, 'C', 'CH3', '', 4);
+        bonds.push({ u: cR1, v: cR2, order: 1, style: 'plain', isMain: true });
+      } else {
+        const cR1 = addA(xR1, yR1, 'C', 'CH2', '', 3);
+        bonds.push({ u: cChiral, v: cR1, order: 1, style: 'plain', isMain: true });
+        const xR2 = xR1 + Math.cos(rad(-30)) * L, yR2 = yR1 + Math.sin(rad(-30)) * L;
+        const cR2 = addA(xR2, yR2, 'C', 'CH2', '', 4);
+        bonds.push({ u: cR1, v: cR2, order: 1, style: 'plain', isMain: true });
+        const cR3 = addA(xR2 + Math.cos(rad(30)) * L, yR2 + Math.sin(rad(30)) * L, 'C', 'CH3', '', 5);
+        bonds.push({ u: cR2, v: cR3, order: 1, style: 'plain', isMain: true });
+      }
+
+      const subLbl = t.sub === 'OH' ? 'OH' : t.sub === 'SH' ? 'SH' : t.sub === 'NH2' ? 'NH2' : t.sub === 'chloro' ? 'Cl' : 'Br';
+      const aSub = addA(vUpL.x * L, vUpL.y * L, subLbl, subLbl, subLbl, null);
+      const aH   = addA(vUpR.x * L, vUpR.y * L, 'H', 'H', 'H', null);
+      bonds.push({ u: cChiral, v: aSub, order: 1, style: subWedge ? 'wedge' : 'dash', isMain: false });
+      bonds.push({ u: cChiral, v: aH,   order: 1, style: subWedge ? 'dash' : 'wedge', isMain: false });
+
+      const pinEn = `(${rs})-${t.enBase}`;
+      const pinJa = `(${rs})-${t.jaBase}`;
+      const alts = [`(2${rs})-${t.enBase}`];
+      const accepted = [pinEn, pinJa, `(2${rs})-${t.enBase}`, `(2${rs})-${t.jaBase}`];
+      if (t.oldEn) { alts.push(`(${rs})-${t.oldEn}`); accepted.push(`(${rs})-${t.oldEn}`, `(2${rs})-${t.oldEn}`); }
+      if (t.oldJa) { alts.push(`(${rs})-${t.oldJa}`); accepted.push(`(${rs})-${t.oldJa}`, `(2${rs})-${t.oldJa}`); }
+      if (t.commonEn) { alts.push(`(${rs})-${t.commonEn}`); accepted.push(`(${rs})-${t.commonEn}`); }
+      if (t.commonJa) { alts.push(`(${rs})-${t.commonJa}`); accepted.push(`(${rs})-${t.commonJa}`); }
+
+      return {
+        category: '立体化学（R / S 配置）',
+        pinEn,
+        pinJa,
+        alts,
+        formula: formatFormula(t.atoms),
+        accepted,
+        pinCanonicals: [normalizeKey(pinEn), normalizeKey(pinJa)],
+        layout: { atoms, bonds },
+        meta: {
+          mainChainLen: t.len,
+          isCyclic: false,
+          isBenzene: false,
+          pfg: t.pfg,
+          bondType: 'an',
+          subs: t.pfg ? [] : [t.sub],
+          stereo: rs,
+          reverseAccepted: [],
+          unsortedAccepted: [],
+          missingMultAccepted: []
+        }
+      };
+    }
+
+    // =========================================================================
+    // 7. 2D 構造式レイアウト＆自動フィットSVGレンダラー
+    // =========================================================================
+    function subDisplayLabel(type) {
+      const map = {
+        OH: 'OH', hydroxy: 'OH', SH: 'SH', sulfanyl: 'SH', CO: 'O', oxo: 'O', NH2: 'NH2', amino: 'NH2',
+        fluoro: 'F', chloro: 'Cl', bromo: 'Br', iodo: 'I', nitro: 'NO2',
+        methoxy: 'OCH3', cyano: 'CN', COOH: 'COOH', CHO: 'CHO'
+      };
+      return map[type] || type;
+    }
+
+    function layoutAcyclic(best, nodes, edges, stereo) {
+      const L = 46;
+      const rad = (deg) => (deg * Math.PI) / 180;
+      const atoms = [], bonds = [];
+      const nodeToAtom = new Map();
+      const addAtom = (x, y, el, explicitLabel, skeletalLabel, mainIdx = null) => {
+        const id = atoms.length;
+        atoms.push({ id, x, y, el, explicitLabel, skeletalLabel, mainIdx });
+        return id;
+      };
+
+      const path = best.path;
+      const coords = [{ x: 0, y: 0 }];
+      const edgeOrders = [];
+      for (let i = 0; i < path.length - 1; i++) {
+        const e = edges.find(ed => (ed.u === path[i] && ed.v === path[i + 1]) || (ed.v === path[i] && ed.u === path[i + 1]));
+        edgeOrders.push(e.order);
+      }
+
+      const segAngles = [];
+      for (let i = 0; i < path.length - 1; i++) {
+        let curDir;
+        if (i === 0) {
+          curDir = edgeOrders[0] === 3 ? 0 : -30;
+        } else {
+          const prevOrder = edgeOrders[i - 1];
+          const curOrder = edgeOrders[i];
+          const prevAngle = segAngles[i - 1];
+          if (prevOrder === 3 || curOrder === 3) {
+            curDir = prevAngle;
+          } else if (stereo && stereo.bondIdx === i - 1 && stereo.mainSameSide) {
+            curDir = prevAngle > 0 ? prevAngle + 60 : prevAngle - 60;
+          } else if (Math.abs(prevAngle) === 90) {
+            curDir = prevAngle > 0 ? 30 : -30;
+          } else {
+            curDir = prevAngle < 0 ? 30 : -30;
+          }
+        }
+        segAngles.push(curDir);
+        const prev = coords[i];
+        coords.push({ x: prev.x + Math.cos(rad(curDir)) * L, y: prev.y + Math.sin(rad(curDir)) * L });
+      }
+
+      for (let i = 0; i < path.length; i++) {
+        const n = nodes[path[i]];
+        const bondSum = edges.filter(e => e.u === n.id || e.v === n.id).reduce((s, e) => s + e.order, 0);
+        let subVal = n.subs.reduce((s, x) => s + (x.type === 'CO' ? 2 : 1), 0);
+        if (n.terminalFG) subVal += 3;
+        const hCnt = Math.max(0, 4 - bondSum - subVal);
+        let expLbl = hCnt === 0 ? 'C' : (hCnt === 1 ? 'CH' : `CH${hCnt}`);
+        if (n.terminalFG) expLbl = 'C';
+        const aid = addAtom(coords[i].x, coords[i].y, 'C', expLbl, '', i + 1);
+        nodeToAtom.set(n.id, aid);
+        if (i > 0) {
+          bonds.push({ u: nodeToAtom.get(path[i - 1]), v: aid, order: edgeOrders[i - 1], style: 'plain', isMain: true });
+        }
+      }
+
+      for (let i = 0; i < path.length; i++) {
+        const n = nodes[path[i]];
+        const aid = nodeToAtom.get(n.id);
+        const cx = atoms[aid].x, cy = atoms[aid].y;
+
+        let vx = 0, vy = 0;
+        if (i > 0) {
+          const dx = atoms[nodeToAtom.get(path[i - 1])].x - cx, dy = atoms[nodeToAtom.get(path[i - 1])].y - cy;
+          const d = Math.hypot(dx, dy) || 1; vx += dx / d; vy += dy / d;
+        }
+        if (i < path.length - 1) {
+          const dx = atoms[nodeToAtom.get(path[i + 1])].x - cx, dy = atoms[nodeToAtom.get(path[i + 1])].y - cy;
+          const d = Math.hypot(dx, dy) || 1; vx += dx / d; vy += dy / d;
+        }
+        const outAngle = Math.hypot(vx, vy) < 0.1 ? (i % 2 === 0 ? -Math.PI / 2 : Math.PI / 2) : Math.atan2(-vy, -vx);
+
+        if (n.terminalFG === 'COOH') {
+          const a1 = outAngle - rad(60), a2 = outAngle + rad(60);
+          const o1 = addAtom(cx + Math.cos(a1) * L, cy + Math.sin(a1) * L, 'O', 'O', 'O');
+          const o2 = addAtom(cx + Math.cos(a2) * L, cy + Math.sin(a2) * L, 'OH', 'OH', 'OH');
+          bonds.push({ u: aid, v: o1, order: 2, style: 'plain', isMain: false });
+          bonds.push({ u: aid, v: o2, order: 1, style: 'plain', isMain: false });
+          continue;
+        }
+        if (n.terminalFG === 'CHO') {
+          const a1 = outAngle - rad(60), a2 = outAngle + rad(60);
+          const o1 = addAtom(cx + Math.cos(a1) * L, cy + Math.sin(a1) * L, 'O', 'O', 'O');
+          const h1 = addAtom(cx + Math.cos(a2) * L * 0.85, cy + Math.sin(a2) * L * 0.85, 'H', 'H', 'H');
+          bonds.push({ u: aid, v: o1, order: 2, style: 'plain', isMain: false });
+          bonds.push({ u: aid, v: h1, order: 1, style: 'plain', isMain: false });
+          continue;
+        }
+        if (n.terminalFG === 'CN') {
+          const nId = addAtom(cx + Math.cos(outAngle) * L, cy + Math.sin(outAngle) * L, 'N', 'N', 'N');
+          bonds.push({ u: aid, v: nId, order: 3, style: 'plain', isMain: false });
+          continue;
+        }
+
+        const attached = [];
+        for (const s of n.subs) attached.push({ kind: 'fg', type: s.type });
+        for (const br of best.data[i].subs) if (br.nodes.length > 0) attached.push({ kind: 'alkyl', type: br.type });
+
+        attached.forEach((item, idx) => {
+          const offset = attached.length === 1 ? 0 : (idx === 0 ? -rad(30) : rad(30));
+          const ang = outAngle + offset;
+          const nx = cx + Math.cos(ang) * L, ny = cy + Math.sin(ang) * L;
+
+          if (item.kind === 'fg') {
+            if (item.type === 'CO') {
+              const oId = addAtom(nx, ny, 'O', 'O', 'O');
+              bonds.push({ u: aid, v: oId, order: 2, style: 'plain', isMain: false });
+            } else {
+              const lbl = subDisplayLabel(item.type);
+              const sId = addAtom(nx, ny, lbl, lbl, lbl);
+              bonds.push({ u: aid, v: sId, order: 1, style: 'plain', isMain: false });
+            }
+          } else {
+            if (item.type === 'methyl') {
+              const c1 = addAtom(nx, ny, 'C', 'CH3', '');
+              bonds.push({ u: aid, v: c1, order: 1, style: 'plain', isMain: false });
+            } else if (item.type === 'ethyl') {
+              const c1 = addAtom(nx, ny, 'C', 'CH2', '');
+              bonds.push({ u: aid, v: c1, order: 1, style: 'plain', isMain: false });
+              const ang2 = ang + (Math.cos(ang) >= 0 ? -rad(60) : rad(60));
+              const c2 = addAtom(nx + Math.cos(ang2) * L, ny + Math.sin(ang2) * L, 'C', 'CH3', '');
+              bonds.push({ u: c1, v: c2, order: 1, style: 'plain', isMain: false });
+            } else if (item.type === 'isopropyl') {
+              const c1 = addAtom(nx, ny, 'C', 'CH', '');
+              bonds.push({ u: aid, v: c1, order: 1, style: 'plain', isMain: false });
+              const c2 = addAtom(nx + Math.cos(ang - rad(55)) * L * 0.9, ny + Math.sin(ang - rad(55)) * L * 0.9, 'C', 'CH3', '');
+              const c3 = addAtom(nx + Math.cos(ang + rad(55)) * L * 0.9, ny + Math.sin(ang + rad(55)) * L * 0.9, 'C', 'CH3', '');
+              bonds.push({ u: c1, v: c2, order: 1, style: 'plain', isMain: false });
+              bonds.push({ u: c1, v: c3, order: 1, style: 'plain', isMain: false });
+            } else {
+              const c1 = addAtom(nx, ny, 'C', 'CH2', '');
+              bonds.push({ u: aid, v: c1, order: 1, style: 'plain', isMain: false });
+              const ang2 = ang + rad(55);
+              const x2 = nx + Math.cos(ang2) * L, y2 = ny + Math.sin(ang2) * L;
+              const c2 = addAtom(x2, y2, 'C', 'CH2', '');
+              bonds.push({ u: c1, v: c2, order: 1, style: 'plain', isMain: false });
+              const c3 = addAtom(x2 + Math.cos(ang) * L, y2 + Math.sin(ang) * L, 'C', 'CH3', '');
+              bonds.push({ u: c2, v: c3, order: 1, style: 'plain', isMain: false });
+            }
+          }
+        });
+      }
+
+      for (let i = 0; i < atoms.length; i++) {
+        for (let j = i + 1; j < atoms.length; j++) {
+          if (Math.hypot(atoms[i].x - atoms[j].x, atoms[i].y - atoms[j].y) < 18) return null;
+        }
+      }
+      return { atoms, bonds };
+    }
+
+    function layoutRing(ringSize, ringSubs, order, doubleBondPair, isBenzene) {
+      const L = 46;
+      const R = L / (2 * Math.sin(Math.PI / ringSize));
+      const rad = (deg) => (deg * Math.PI) / 180;
+      const atoms = [], bonds = [];
+      const addAtom = (x, y, el, explicitLabel, skeletalLabel, mainIdx = null) => {
+        const id = atoms.length;
+        atoms.push({ id, x, y, el, explicitLabel, skeletalLabel, mainIdx });
+        return id;
+      };
+
+      const numMap = new Map();
+      order.forEach((v, idx) => numMap.set(v, idx + 1));
+
+      const ringIds = [];
+      for (let i = 0; i < ringSize; i++) {
+        const ang = -Math.PI / 2 + (2 * Math.PI * i) / ringSize;
+        const x = Math.cos(ang) * R, y = Math.sin(ang) * R;
+        let used = isBenzene ? 3 : 2;
+        if (doubleBondPair && doubleBondPair.includes(i)) used += 1;
+        for (const t of ringSubs[i]) used += (t === 'CO' ? 2 : 1);
+        const hCnt = Math.max(0, 4 - used);
+        ringIds.push(addAtom(x, y, 'C', hCnt === 0 ? 'C' : (hCnt === 1 ? 'CH' : `CH${hCnt}`), '', numMap.get(i)));
+      }
+
+      for (let i = 0; i < ringSize; i++) {
+        const j = (i + 1) % ringSize;
+        let ord = 1;
+        if (isBenzene && i % 2 === 0) ord = 2;
+        if (doubleBondPair && ((doubleBondPair[0] === i && doubleBondPair[1] === j) || (doubleBondPair[1] === i && doubleBondPair[0] === j))) ord = 2;
+        bonds.push({ u: ringIds[i], v: ringIds[j], order: ord, style: 'plain', isMain: true });
+      }
+
+      for (let i = 0; i < ringSize; i++) {
+        const subs = ringSubs[i];
+        if (!subs.length) continue;
+        const ang = -Math.PI / 2 + (2 * Math.PI * i) / ringSize;
+        const cx = atoms[ringIds[i]].x, cy = atoms[ringIds[i]].y;
+
+        subs.forEach((t, idx) => {
+          const a = ang + (subs.length === 1 ? 0 : (idx === 0 ? -rad(26) : rad(26)));
+          const nx = cx + Math.cos(a) * L, ny = cy + Math.sin(a) * L;
+          if (t === 'CO') {
+            const oId = addAtom(nx, ny, 'O', 'O', 'O');
+            bonds.push({ u: ringIds[i], v: oId, order: 2, style: 'plain', isMain: false });
+          } else if (t === 'methyl') {
+            const cId = addAtom(nx, ny, 'C', 'CH3', '');
+            bonds.push({ u: ringIds[i], v: cId, order: 1, style: 'plain', isMain: false });
+          } else if (t === 'ethyl') {
+            const c1 = addAtom(nx, ny, 'C', 'CH2', '');
+            bonds.push({ u: ringIds[i], v: c1, order: 1, style: 'plain', isMain: false });
+            const c2 = addAtom(nx + Math.cos(a + rad(55)) * L * 0.9, ny + Math.sin(a + rad(55)) * L * 0.9, 'C', 'CH3', '');
+            bonds.push({ u: c1, v: c2, order: 1, style: 'plain', isMain: false });
+          } else {
+            const lbl = subDisplayLabel(t);
+            const sId = addAtom(nx, ny, lbl, lbl, lbl);
+            bonds.push({ u: ringIds[i], v: sId, order: 1, style: 'plain', isMain: false });
+          }
+        });
+      }
+      return { atoms, bonds };
+    }
+
+    function renderMoleculeSVG(layout, styleMode, showSolution) {
+      const { atoms, bonds } = layout;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const a of atoms) {
+        minX = Math.min(minX, a.x); maxX = Math.max(maxX, a.x);
+        minY = Math.min(minY, a.y); maxY = Math.max(maxY, a.y);
+      }
+      const pad = 54;
+      const contentW = (maxX - minX) + pad * 2;
+      const contentH = (maxY - minY) + pad * 2;
+      const vw = Math.max(240, contentW);
+      const vh = Math.max(165, contentH);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const vx = cx - vw / 2;
+      const vy = cy - vh / 2;
+
+      let svg = `<svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" preserveAspectRatio="xMidYMid meet" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">`;
+
+      for (const b of bonds) {
+        const a1 = atoms[b.u], a2 = atoms[b.v];
+        const dx = a2.x - a1.x, dy = a2.y - a1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const px = -uy, py = ux;
+
+        const stroke = (showSolution && b.isMain) ? '#2563eb' : '#1e293b';
+        const sw = (showSolution && b.isMain) ? 2.7 : 1.9;
+
+        if (b.style === 'wedge') {
+          const endX = a2.x - ux * 10, endY = a2.y - uy * 10;
+          const w = 4.8;
+          const pts = `${a1.x.toFixed(1)},${a1.y.toFixed(1)} ${(endX + px * w).toFixed(1)},${(endY + py * w).toFixed(1)} ${(endX - px * w).toFixed(1)},${(endY - py * w).toFixed(1)}`;
+          svg += `<polygon points="${pts}" fill="${stroke}" />`;
+        } else if (b.style === 'dash') {
+          const steps = 6;
+          for (let k = 1; k <= steps; k++) {
+            const t = (k / (steps + 1)) * 0.82;
+            const bx = a1.x + dx * t, by = a1.y + dy * t;
+            const w = 1.2 + (k / steps) * 3.8;
+            svg += `<line x1="${(bx + px * w).toFixed(1)}" y1="${(by + py * w).toFixed(1)}" x2="${(bx - px * w).toFixed(1)}" y2="${(by - py * w).toFixed(1)}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" />`;
+          }
+        } else if (b.order === 1) {
+          svg += `<line x1="${a1.x.toFixed(1)}" y1="${a1.y.toFixed(1)}" x2="${a2.x.toFixed(1)}" y2="${a2.y.toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" />`;
+        } else if (b.order === 2) {
+          const off = 3.2;
+          svg += `<line x1="${(a1.x + px * off).toFixed(1)}" y1="${(a1.y + py * off).toFixed(1)}" x2="${(a2.x + px * off).toFixed(1)}" y2="${(a2.y + py * off).toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" />`;
+          svg += `<line x1="${(a1.x - px * off).toFixed(1)}" y1="${(a1.y - py * off).toFixed(1)}" x2="${(a2.x - px * off).toFixed(1)}" y2="${(a2.y - py * off).toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" />`;
+        } else if (b.order === 3) {
+          const off = 4.6;
+          svg += `<line x1="${a1.x.toFixed(1)}" y1="${a1.y.toFixed(1)}" x2="${a2.x.toFixed(1)}" y2="${a2.y.toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" />`;
+          svg += `<line x1="${(a1.x + px * off).toFixed(1)}" y1="${(a1.y + py * off).toFixed(1)}" x2="${(a2.x + px * off).toFixed(1)}" y2="${(a2.y + py * off).toFixed(1)}" stroke="${stroke}" stroke-width="${sw * 0.88}" stroke-linecap="round" />`;
+          svg += `<line x1="${(a1.x - px * off).toFixed(1)}" y1="${(a1.y - py * off).toFixed(1)}" x2="${(a2.x - px * off).toFixed(1)}" y2="${(a2.y - py * off).toFixed(1)}" stroke="${stroke}" stroke-width="${sw * 0.88}" stroke-linecap="round" />`;
+        }
+      }
+
+      const atomColor = (lbl) => {
+        if (lbl.startsWith('O')) return '#dc2626';
+        if (lbl.startsWith('N') || lbl === 'CN') return '#2563eb';
+        if (lbl.startsWith('S')) return '#b45309';
+        if (lbl === 'Cl' || lbl === 'F') return '#16a34a';
+        if (lbl === 'Br') return '#9a3412';
+        if (lbl === 'I') return '#7e22ce';
+        return '#0f172a';
+      };
+      const formatSVGText = (lbl) => lbl.replace(/(\d+)/g, '<tspan dy="3" font-size="10">$1</tspan><tspan dy="-3"></tspan>');
+
+      for (const a of atoms) {
+        const lbl = styleMode === 'explicit' ? a.explicitLabel : a.skeletalLabel;
+        if (!lbl) continue;
+        const w = Math.max(16, lbl.length * 9.2 + 6);
+        const h = 18;
+        svg += `<rect x="${(a.x - w / 2).toFixed(1)}" y="${(a.y - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="4" fill="#ffffff" />`;
+        svg += `<text x="${a.x.toFixed(1)}" y="${(a.y + 4.8).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="600" fill="${atomColor(lbl)}">${formatSVGText(lbl)}</text>`;
+      }
+
+      if (showSolution) {
+        for (const a of atoms) {
+          if (a.mainIdx == null) continue;
+          let vx = 0, vy = 0;
+          for (const b of bonds) {
+            if (b.u === a.id || b.v === a.id) {
+              const other = atoms[b.u === a.id ? b.v : b.u];
+              const dx = other.x - a.x, dy = other.y - a.y;
+              const d = Math.hypot(dx, dy) || 1;
+              vx += dx / d; vy += dy / d;
+            }
+          }
+          let ox = 0, oy = -19;
+          if (Math.hypot(vx, vy) > 0.15) {
+            const ang = Math.atan2(-vy, -vx);
+            ox = Math.cos(ang) * 19;
+            oy = Math.sin(ang) * 19;
+          }
+          const nx = a.x + ox, ny = a.y + oy;
+          svg += `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3" />`;
+          svg += `<text x="${nx.toFixed(1)}" y="${(ny + 3.6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">${a.mainIdx}</text>`;
+        }
+      }
+
+      svg += `</svg>`;
+      return svg;
+    }
+
+    // =========================================================================
+    // 8. 正規化・採点・詳細診断エンジン（C1〜C10・日英両対応）
+    // =========================================================================
+    function hiraToKata(str) {
+      return str.replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+    }
+    function toHalfWidth(str) {
+      return str.replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' ');
+    }
+
+    function normalizeDisplay(raw) {
+      let s = toHalfWidth(raw.trim());
+      s = hiraToKata(s);
+      s = s.replace(/[、，]/g, ',').replace(/[−―‐–—]/g, '-');
+      s = s.replace(/([0-9a-zA-Z\)])ー/g, '$1-').replace(/ー([0-9\(])/g, '-$1');
+      s = s.replace(/\s+/g, ' ').trim();
+      s = s.replace(/クロル/g, 'クロロ')
+           .replace(/ブロム/g, 'ブロモ')
+           .replace(/フルオル/g, 'フルオロ')
+           .replace(/アイオド/g, 'ヨード');
+      return s;
+    }
+
+    function normalizeKey(raw) {
+      let s = normalizeDisplay(raw).toLowerCase();
+      s = s.replace(/[\s\(\)\[\]\-,]/g, '');
+      s = s.replace(/メタノール/g, 'メタンオール')
+           .replace(/エタノール/g, 'エタンオール')
+           .replace(/プロパノール/g, 'プロパンオール')
+           .replace(/ブタノール/g, 'ブタンオール')
+           .replace(/ペンタノール/g, 'ペンタンオール')
+           .replace(/ヘキサノール/g, 'ヘキサンオール')
+           .replace(/ヘプタノール/g, 'ヘプタンオール')
+           .replace(/オクタノール/g, 'オクタンオール')
+           .replace(/ノナノール/g, 'ノナンオール')
+           .replace(/デカノール/g, 'デカンオール')
+           .replace(/メタナール/g, 'メタンアール')
+           .replace(/エタナール/g, 'エタンアール')
+           .replace(/プロパナール/g, 'プロパンアール')
+           .replace(/ブタナール/g, 'ブタンアール')
+           .replace(/ペンタナール/g, 'ペンタンアール')
+           .replace(/ヘキサナール/g, 'ヘキサンアール')
+           .replace(/ヘプタナール/g, 'ヘプタンアール')
+           .replace(/オクタナール/g, 'オクタンアール')
+           .replace(/ノナナール/g, 'ノナンアール')
+           .replace(/デカナール/g, 'デカンアール')
+           .replace(/プロパノン/g, 'プロパンオン')
+           .replace(/ブタノン/g, 'ブタンオン')
+           .replace(/ペンタノン/g, 'ペンタンオン')
+           .replace(/ヘキサノン/g, 'ヘキサンオン')
+           .replace(/ヘプタノン/g, 'ヘプタンオン')
+           .replace(/オクタノン/g, 'オクタンオン')
+           .replace(/ノナノン/g, 'ノナンオン')
+           .replace(/デカノン/g, 'デカンオン')
+           .replace(/ブタ([0-9])/g, 'ブト$1')
+           .replace(/ペンタ([0-9])/g, 'ペント$1')
+           .replace(/ヘキサ([0-9])/g, 'ヘキス$1')
+           .replace(/ヘプタ([0-9])/g, 'ヘプト$1')
+           .replace(/オクタ([0-9])/g, 'オクト$1')
+           .replace(/ノナ([0-9])/g, 'ノン$1')
+           .replace(/デカ([0-9])/g, 'デク$1');
+      return s;
+    }
+
+    function gradeAnswer(userRaw, problem) {
+      const userNorm = normalizeDisplay(userRaw);
+      const userKey = normalizeKey(userRaw);
+
+      if (problem.pinCanonicals.includes(userKey)) {
+        return { status: 'exact', userNorm, reasons: [] };
+      }
+      for (const acc of problem.accepted) {
+        if (userKey === normalizeKey(acc)) {
+          return { status: 'alt', userNorm, reasons: [] };
+        }
+      }
+      return { status: 'wrong', userNorm, reasons: diagnoseMistakes(userNorm, userKey, problem) };
+    }
+
+    function diagnoseMistakes(userNorm, userKey, problem) {
+      const reasons = [];
+      const m = problem.meta;
+      const lower = userNorm.toLowerCase();
+      const stripStereo = (k) => k.replace(/^(cis|trans|2?[ezrs])/, '');
+
+      // 1. 立体配置チェック
+      if (m.stereo) {
+        const stL = m.stereo.toLowerCase();
+        const stAltL = m.stereoAlt ? m.stereoAlt.toLowerCase() : null;
+        const oppMap = { cis: 'trans', trans: 'cis', e: 'z', z: 'e', r: 's', s: 'r' };
+        const hasStereo = /^(cis|trans|\(?2?[ezrs]\)?-?)/i.test(userNorm);
+        const userNoSt = stripStereo(userKey);
+        const pinNoStEn = stripStereo(problem.pinCanonicals[0]);
+        const pinNoStJa = stripStereo(problem.pinCanonicals[1]);
+
+        if (!hasStereo) {
+          reasons.push(`立体表記（正解は ${['E','Z','R','S'].includes(m.stereo) ? `(${m.stereo})-` : `${m.stereo}-`}）が抜けています。`);
+        } else {
+          const opp = oppMap[stL];
+          const oppAlt = stAltL ? oppMap[stAltL] : null;
+          if (userKey.startsWith(opp) || userKey.startsWith('2' + opp) || (oppAlt && userKey.startsWith(oppAlt))) {
+            reasons.push(`立体配置が逆です（正解は ${['E','Z','R','S'].includes(m.stereo) ? `(${m.stereo})` : m.stereo} です）。`);
+          }
+        }
+        if ((userNoSt === pinNoStEn || userNoSt === pinNoStJa) && reasons.length > 0) return reasons;
+      }
+
+      // 2. 逆向きナンバリング
+      if (m.reverseAccepted && m.reverseAccepted.some(r => stripStereo(normalizeKey(r)) === stripStereo(userKey))) {
+        reasons.push('番号の振り方が逆です。主官能基 → 不飽和結合 → 置換基の優先順で番号が最小になる向きから数えます。');
+        return reasons;
+      }
+
+      // 3. アルファベット順ミス
+      if (m.unsortedAccepted && m.unsortedAccepted.some(u => stripStereo(normalizeKey(u)) === stripStereo(userKey))) {
+        reasons.push('置換基の並び順が異なります。英語名のアルファベット順に並べる必要があります（例：bromo → chloro、ethyl → methyl）。');
+        return reasons;
+      }
+
+      // 4. 倍数接頭辞の抜け
+      if (m.missingMultAccepted && m.missingMultAccepted.some(mm => stripStereo(normalizeKey(mm)) === stripStereo(userKey))) {
+        reasons.push('同じ置換基が複数あるため、倍数接頭辞（di / tri / tetra）が必要です。');
+        return reasons;
+      }
+
+      // 5. 主鎖の炭素数・環構造チェック（C1〜C10完全対応）
+      const detectMain = (str) => {
+        const s = str.toLowerCase();
+        if (/benzene|toluene|phenol|aniline|anisole|benzonitrile|xylene|cresol|ベンゼン|トルエン|フェノール|アニリン|アニソール|ベンゾニトリル|キシレン|クレゾール/.test(s)) {
+          return { isBenzene: true, isCyclic: true, len: 6 };
+        }
+        const isCyc = /cyclo|シクロ/.test(s);
+        const cleaned = s.replace(/(iso)?(methyl|ethyl|propyl|phenyl|methoxy|メチル|エチル|プロピル|フェニル|メトキシ)/g, '');
+        const table = [
+          [10, /dec|デク|デカ|デケ|デキ/],
+          [9,  /non|ノン|ノナ|ノネ|ノニ/],
+          [8,  /oct|オクト|オクタ|オクテ|オクチ/],
+          [7,  /hept|ヘプト|ヘプタ|ヘプテ|ヘプチ/],
+          [6,  /hex|ヘキス|ヘキサ|ヘキセ|ヘキシ/],
+          [5,  /pent|ペント|ペンタ|ペンテ|ペンチ/],
+          [4,  /but|ブト|ブタ|ブテ|ブチ/],
+          [3,  /prop|プロパ|プロペ|プロピ/],
+          [2,  /eth|acet|エタン|エテン|エチン|エタノ|エタナ|酢酸|アセト/],
+          [1,  /meth|form|メタン|メタノ|メタナ|ギ酸|ホルム/]
+        ];
+        for (const [len, re] of table) {
+          if (re.test(cleaned)) return { isBenzene: false, isCyclic: isCyc, len };
+        }
+        return null;
+      };
+
+      const det = detectMain(userNorm);
+      if (det) {
+        if (m.isBenzene && !det.isBenzene) {
+          reasons.push('ベンゼン環（benzene）の骨格が正しく反映されていません。');
+        } else if (m.isCyclic && !m.isBenzene && !det.isCyclic) {
+          reasons.push('単環構造のため「cyclo-（シクロ）」が必要です。');
+        } else if (!m.isBenzene && det.len !== m.mainChainLen) {
+          reasons.push(`主鎖の炭素数が違います（入力: C${det.len} / 正解: C${m.mainChainLen}）。主官能基を含み最も長い炭素鎖を選びます。`);
+        }
+      }
+
+      // 6. 結合の種類（an / en / yn）チェック
+      if (!m.isBenzene && m.bondType) {
+        const hasEn = /(-en(e|-|$)|[a-z]ene\b|[a-z]en-\d|エン)/.test(lower);
+        const hasYn = /(-yn(e|-|$)|[a-z]yne\b|[a-z]yn-\d|イン)/.test(lower);
+        const userBond = (hasEn && hasYn) ? 'enyn' : hasYn ? 'yn' : hasEn ? 'en' : 'an';
+        if (userBond !== m.bondType) {
+          const bLabel = { an: '単結合（an）', en: '二重結合（en）', yn: '三重結合（yn）', enyn: '二重・三重結合（en + yn）' };
+          reasons.push(`結合の種類が違います（入力: ${bLabel[userBond]} / 正解: ${bLabel[m.bondType]}）。`);
+        }
+      }
+
+      // 7. 主官能基（優先順位・語尾）チェック
+      const detectPFG = (str) => {
+        const s = str.toLowerCase();
+        if (/oic\s*acid$|酸$/.test(s)) return 'COOH';
+        if (/nitrile$|ニトリル$/.test(s)) return 'CN';
+        if (/(al$|aldehyde$|アール$|ナール$|アルデヒド$)/.test(s) && !/phenol$/.test(s)) return 'CHO';
+        if (/(one$|オン$|ノン$|アセトン$)/.test(s)) return 'CO';
+        if (/(thiol$|チオール$)/.test(s)) return 'SH';
+        if (/(ol$|オール$|ノール$|フェノール$|クレゾール$)/.test(s)) return 'OH';
+        if (/(amine$|aniline$|アミン$|アニリン$)/.test(s)) return 'NH2';
+        return null;
+      };
+      const userPfg = detectPFG(userNorm);
+      // ケトン(=O)とアルコール(-OH)の優先順位逆転（oxo + -ol）をピンポイント診断
+      const userHasOxo = /(oxo|オキソ)/.test(lower);
+      if (m.pfg === 'CO' && userPfg === 'OH' && userHasOxo) {
+        reasons.push('ケトン（=O）はアルコール（-OH）より優先順位が高いため、主官能基は -one（オン）、-OH は置換基 hydroxy-（ヒドロキシ）として命名します。');
+      } else if (m.pfg && userPfg !== m.pfg && !m.isBenzene) {
+        reasons.push(`主官能基の選択（優先順位）が違います（正解は -${FG_INFO[m.pfg].enSuffix} / -${FG_INFO[m.pfg].jaSuffix}）。優先順位は -COOH > -CN > -CHO > C=O > -OH > -SH > -NH2 です。`);
+      } else if (!m.pfg && userPfg && !m.isBenzene) {
+        reasons.push('この化合物にはその主官能基（語尾）は含まれていません。');
+      }
+
+      // 8. 置換基の過不足チェック
+      const subChecks = [
+        ['isopropyl', /isopropyl|イソプロピル/], ['propyl', /(?<!iso)propyl|(?<!イソ)プロピル/],
+        ['ethyl', /ethyl|エチル/], ['methyl', /methyl|メチル/],
+        ['fluoro', /fluoro|フルオロ/], ['chloro', /chloro|クロロ/],
+        ['bromo', /bromo|ブロモ/], ['iodo', /iodo|ヨード/],
+        ['nitro', /nitro|ニトロ/], ['hydroxy', /hydroxy|ヒドロキシ/],
+        ['oxo', /oxo|オキソ/], ['amino', /amino|アミノ/],
+        ['sulfanyl', /sulfanyl|mercapto|スルファニル|メルカプト/],
+        ['methoxy', /methoxy|メトキシ/], ['cyano', /cyano|シアノ/], ['phenyl', /phenyl|フェニル/]
+      ];
+      const userSubs = subChecks.filter(([, re]) => re.test(lower)).map(([k]) => k);
+      const ansSubs = [...new Set(m.subs)];
+      const missing = ansSubs.filter(s => !userSubs.includes(s)).map(s => SUB_INFO[s].en);
+      const extra = userSubs.filter(s => !ansSubs.includes(s)).map(s => SUB_INFO[s].en);
+      if ((missing.length || extra.length) && !m.isBenzene) {
+        const parts = [];
+        if (missing.length) parts.push(`不足: ${missing.join(', ')}`);
+        if (extra.length) parts.push(`余分: ${extra.join(', ')}`);
+        reasons.push(`置換基の種類または数が違います（${parts.join(' ／ ')}）。`);
+      }
+
+      // 9. 倍数接頭辞の抜け一般チェック
+      const subCnt = {};
+      m.subs.forEach(s => { subCnt[s] = (subCnt[s] || 0) + 1; });
+      if (Object.values(subCnt).some(c => c >= 2) && !/(di|tri|tetra|ジ|トリ|テトラ)/.test(lower)) {
+        reasons.push('同じ置換基が複数あるため、倍数接頭辞（di / tri / tetra）が抜けています。');
+      }
+
+      if (reasons.length === 0) {
+        reasons.push('位置番号や不飽和結合の位置が異なります（構造式上の青色ハイライトと丸数字を確認してください）。');
+      }
+      return reasons;
+    }
+
+    // =========================================================================
+    // 9. 補完検索＆連続タイピング自動分割・自動確定（Auto-split & Auto-commit）
+    // =========================================================================
+    function searchVocab(queryRaw) {
+      const q = toHalfWidth(queryRaw).trim().toLowerCase();
+      if (!q) return [];
+      const matches = [];
+      for (const t of MASTER_TOKENS) {
+        const stripped = t.lower.replace(/[()]/g, '');
+        if (t.lower.includes(q) || stripped === q || stripped.startsWith(q)) {
+          const exact = (t.lower === q || stripped === q) ? 1 : 0;
+          const starts = (t.lower.startsWith(q) || stripped.startsWith(q)) ? 1 : 0;
+          matches.push({ ...t, exact, starts, len: t.val.length });
+        }
+      }
+      matches.sort((a, b) => b.exact - a.exact || b.starts - a.starts || a.len - b.len);
+      return matches;
+    }
+
+    /**
+     * 入力バッファを前方一致で自動分割・自動確定する。
+     * 例: "etha" -> "eth" を確定し "a" を残す
+     *     "2-methylpentane" -> 2, methyl, pent, an に自動分割・確定
+     */
+    function autoConsumeBuffer(raw) {
+      let buf = toHalfWidth(raw);
+      let changed = false;
+
+      // 補完マッチング用（長い順、o/m/p 単独は '-' 直前のみ自動分割）
+      const sortedTokens = [...MASTER_TOKENS].sort((a, b) => b.val.length - a.val.length);
+
+      let guard = 0;
+      while (buf.length > 0 && guard++ < 30) {
+        // 先頭の区切り文字 (-, ,, space) を除去
+        if (/^[-\s,]+/.test(buf)) {
+          buf = buf.replace(/^[-\s,]+/, '');
+          changed = true;
+          continue;
+        }
+
+        // 先頭が (R), (S), (E), (Z) なら即確定
+        const mSt = buf.match(/^\(([rsez])\)/i);
+        if (mSt) {
+          const v = `(${mSt[1].toUpperCase()})`;
+          state.tokens.push({ val: v, cat: 'stereo' });
+          buf = buf.slice(3);
+          changed = true;
+          continue;
+        }
+
+        // 先頭が数字（10 または 1〜9）：
+        // 単独の "1" のあとに文字が続いていなければ "10" の可能性を残すためここでは消費しない（keydown側で処理）
+        const mNum10 = buf.match(/^10/);
+        if (mNum10) {
+          state.tokens.push({ val: '10', cat: 'num' });
+          buf = buf.slice(2);
+          changed = true;
+          continue;
+        }
+        const mNum = buf.match(/^([1-9])(?=[-\s,a-zA-Z(])/);
+        if (mNum) {
+          state.tokens.push({ val: mNum[1], cat: 'num' });
+          buf = buf.slice(1);
+          changed = true;
+          continue;
+        }
+
+        const bl = buf.toLowerCase();
+
+        // 1) buf 全体が1つの語彙に完全一致し、他に buf で始まる長い語彙が無ければ即確定
+        const prefixHits = sortedTokens.filter(t => t.lower.startsWith(bl));
+        if (prefixHits.length === 1 && prefixHits[0].lower === bl && bl.length >= 2) {
+          state.tokens.push({ val: prefixHits[0].val, cat: prefixHits[0].cat });
+          buf = '';
+          changed = true;
+          break;
+        }
+
+        // 2) buf 全体がどの語彙の前方一致にもならない場合、先頭の最長完全一致語彙を切り出す
+        // 例: "etha" -> "eth" 確定 + "a" を残す / "ane" -> "an" 確定 + "e"（直前がbondなら余分なeを吸収）
+        if (prefixHits.length === 0) {
+          // 直前が bond (an/en/yn) で先頭が 'e' の場合、'ethane' の末尾 'e' として吸収
+          // （ただし 'eth' や 'ethyl' を打ちたいケースのため、'e' 単体ではなく 'e' の後ろに区切りまたは別語彙があるとき吸収）
+          if (state.tokens.length > 0 && state.tokens[state.tokens.length - 1].cat === 'bond' && /^e(?=[-\s,\d]|nitrile|thiol|$)/i.test(buf) && buf.length > 1) {
+            buf = buf.slice(1);
+            changed = true;
+            continue;
+          }
+
+          let splitDone = false;
+          for (const t of sortedTokens) {
+            if (t.cat === 'num') continue;
+            // 1文字立体 (o, m, p) はハイフン直前のみ自動切り出し
+            if (t.val.length === 1 && !(bl.startsWith(t.lower + '-'))) continue;
+            if (bl.startsWith(t.lower)) {
+              const rest = buf.slice(t.val.length);
+              // rest が区切り・数字・または何らかの語彙のprefix、あるいは bond 直後の 'e' なら切り出し
+              const restL = rest.toLowerCase();
+              const restValid = /^[-\s,\d(]/.test(rest) ||
+                (t.cat === 'bond' && restL.startsWith('e')) ||
+                sortedTokens.some(x => x.lower.startsWith(restL[0]));
+              if (restValid) {
+                state.tokens.push({ val: t.val, cat: t.cat });
+                buf = rest;
+                // bond 切り出し直後の余分な 'e'（ethane の e 等）を即座に吸収
+                if (t.cat === 'bond' && /^e(?=$|[-\s,\d]|nitrile|thiol)/i.test(buf)) {
+                  buf = buf.slice(1);
+                }
+                changed = true;
+                splitDone = true;
+                break;
+              }
+            }
+          }
+          if (!splitDone) break;
+        } else {
+          break;
+        }
+      }
+
+      return { remaining: buf, changed };
+    }
+
+    // =========================================================================
+    // 10. アプリ状態管理・レンダリング・イベント
+    // =========================================================================
+    const state = {
+      level: 'hs_basic',
+      mode: 'auto',         // 'auto' | 'free'
+      style: 'skeletal',    // 'skeletal' | 'explicit'
+      showChips: true,
+      problem: null,
+      answered: false,
+      tokens: [],           // [{val, cat}]
+      suggestions: [],
+      selectedIdx: 0,
+      stats: { total: 0, correct: 0, streak: 0 }
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function generateNewProblem() {
+      let prob;
+      const r = Math.random();
+      if (state.level === 'hs_basic') {
+        if (r < 0.22) prob = generateC1C2Problem('hs_basic');
+        else if (r < 0.38) prob = generateCycloalkaneProblem('hs_basic');
+        else prob = generateAcyclicProblem('hs_basic');
+      } else if (state.level === 'hs_std') {
+        if (r < 0.12) prob = generateC1C2Problem('hs_std');
+        else if (r < 0.38) prob = generateBenzeneProblem('hs_std');
+        else if (r < 0.52) prob = generateCycloalkaneProblem('hs_std');
+        else prob = generateAcyclicProblem('hs_std');
+      } else {
+        if (r < 0.10) prob = generateC1C2Problem('uni_intro');
+        else if (r < 0.30) prob = generateRSProblem();
+        else if (r < 0.50) prob = generateBenzeneProblem('uni_intro');
+        else if (r < 0.62) prob = generateCycloalkaneProblem('uni_intro');
+        else prob = generateAcyclicProblem('uni_intro');
+      }
+
+      state.problem = prob;
+      state.answered = false;
+      state.tokens = [];
+      state.suggestions = [];
+      state.selectedIdx = 0;
+
+      $('problem-tag').textContent = prob.category;
+      $('overlay-legend').classList.add('hidden');
+      $('result-section').classList.add('hidden');
+      $('input-section').classList.remove('opacity-60', 'pointer-events-none');
+      $('auto-input').value = '';
+      $('free-input').value = '';
+
+      renderSVG();
+      renderCombinedPreview();
+      renderSuggestionsAndChips();
+
+      setTimeout(() => {
+        if (state.mode === 'auto') $('auto-input').focus();
+        else $('free-input').focus();
+      }, 20);
+    }
+
+    function renderSVG() {
+      if (!state.problem) return;
+      $('svg-container').innerHTML = renderMoleculeSVG(state.problem.layout, state.style, state.answered);
+    }
+
+    function renderCombinedPreview() {
+      const box = $('combined-preview');
+      if (state.tokens.length === 0) {
+        box.innerHTML = `<span class="text-slate-400 text-sm">英字・数字をタイプまたはチップ選択（例: 2-methylpentane → 自動分割・色分け合体）</span>`;
+        return;
+      }
+      const segs = formatTokensToSegments(state.tokens);
+      box.innerHTML = `<div class="text-lg sm:text-xl font-bold font-chem tracking-tight break-all leading-snug">${segmentsToColoredHTML(segs)}</div>`;
+    }
+
+    function renderSuggestionsAndChips() {
+      const q = $('auto-input').value.trim();
+      state.suggestions = q ? searchVocab(q) : [];
+      if (state.selectedIdx >= state.suggestions.length) state.selectedIdx = 0;
+
+      // インライン補完候補バー
+      const sugBar = $('inline-suggestions');
+      if (q && state.suggestions.length > 0) {
+        sugBar.classList.remove('hidden');
+        const topList = state.suggestions.slice(0, 8);
+        sugBar.innerHTML = topList.map((t, idx) => {
+          const active = idx === state.selectedIdx;
+          const cls = active
+            ? 'bg-slate-900 text-white border-slate-900'
+            : CAT_STYLE[t.cat].chipCls;
+          return `<button type="button" data-sug="${t.val}" data-cat="${t.cat}" class="px-2.5 py-1 text-xs font-chem font-semibold border rounded-md ${cls}">${t.val}${active ? ' ↵' : ''}</button>`;
+        }).join('');
+      } else if (q) {
+        sugBar.classList.remove('hidden');
+        sugBar.innerHTML = `<span class="text-xs text-slate-400">一致するパーツがありません</span>`;
+      } else {
+        sugBar.classList.add('hidden');
+        sugBar.innerHTML = '';
+      }
+
+      // 語彙チップ一覧（7カテゴリ色分け）
+      const chipsBox = $('vocab-chips');
+      if (!state.showChips) {
+        chipsBox.classList.add('hidden');
+        return;
+      }
+      chipsBox.classList.remove('hidden');
+
+      const ql = toHalfWidth(q).toLowerCase();
+      const topHit = state.suggestions[state.selectedIdx] ? state.suggestions[state.selectedIdx].val : null;
+      let html = '';
+
+      for (const grp of VOCAB_CATEGORIES) {
+        // 難易度に応じて立体チップをすっきり表示（基礎では立体行を非表示）
+        if (grp.cat === 'stereo' && state.level === 'hs_basic' && !ql) continue;
+        const st = CAT_STYLE[grp.cat];
+        const items = ql
+          ? grp.items.filter(it => it.toLowerCase().includes(ql) || it.toLowerCase().replace(/[()]/g, '').startsWith(ql))
+          : grp.items;
+        if (items.length === 0) continue;
+
+        html += `<div class="flex flex-wrap items-center gap-1.5">`;
+        html += `<span class="text-[11px] font-semibold w-14 shrink-0 ${st.textCls}">${st.label}</span>`;
+        html += `<div class="flex flex-wrap gap-1 flex-1">`;
+        for (const item of items) {
+          const isTop = ql && item === topHit;
+          const cls = isTop ? 'bg-slate-900 text-white border-slate-900' : st.chipCls;
+          html += `<button type="button" data-token="${item}" data-cat="${grp.cat}" class="chip-btn px-2 py-0.5 text-xs sm:text-[13px] font-chem font-semibold border rounded-md ${cls}">${item}</button>`;
+        }
+        html += `</div></div>`;
+      }
+      chipsBox.innerHTML = html || `<div class="text-xs text-slate-400 py-1">該当パーツなし</div>`;
+    }
+
+    function commitToken(val, cat) {
+      if (!val || state.answered) return;
+      const resolvedCat = cat || TOKEN_CAT_MAP.get(val) || 'sub';
+      state.tokens.push({ val, cat: resolvedCat });
+      $('auto-input').value = '';
+      state.selectedIdx = 0;
+      renderCombinedPreview();
+      renderSuggestionsAndChips();
+      $('auto-input').focus();
+    }
+
+    function submitAnswer() {
+      if (state.answered || !state.problem) return;
+
+      if (state.mode === 'auto') {
+        const rem = $('auto-input').value.trim();
+        // 直前が bond で末尾に癖で打った 'e' だけが残っていたら静かに破棄
+        if (rem.toLowerCase() === 'e' && state.tokens.length > 0 && state.tokens[state.tokens.length - 1].cat === 'bond') {
+          $('auto-input').value = '';
+        } else if (rem && state.suggestions.length > 0) {
+          const t = state.suggestions[state.selectedIdx];
+          state.tokens.push({ val: t.val, cat: t.cat });
+          $('auto-input').value = '';
+          renderCombinedPreview();
+        }
+      }
+
+      const userRaw = state.mode === 'auto'
+        ? segmentsToPlainString(formatTokensToSegments(state.tokens))
+        : $('free-input').value.trim();
+      if (!userRaw) return;
+
+      const res = gradeAnswer(userRaw, state.problem);
+      state.answered = true;
+
+      state.stats.total++;
+      if (res.status === 'exact' || res.status === 'alt') {
+        state.stats.correct++;
+        state.stats.streak++;
+      } else {
+        state.stats.streak = 0;
+      }
+      updateStatsUI();
+
+      renderSVG();
+      $('overlay-legend').classList.remove('hidden');
+      $('input-section').classList.add('opacity-60', 'pointer-events-none');
+
+      const banner = $('result-banner');
+      const statusEl = $('result-status');
+      const normEl = $('result-user-norm');
+
+      if (res.status === 'exact') {
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900';
+        statusEl.textContent = '正解';
+      } else if (res.status === 'alt') {
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border bg-blue-50 border-blue-200 text-blue-900';
+        statusEl.textContent = '別解で正解';
+      } else {
+        banner.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border bg-red-50 border-red-200 text-red-900';
+        statusEl.textContent = '不正解';
+      }
+      normEl.textContent = state.mode === 'free'
+        ? `あなたの入力（正規化後）: ${res.userNorm}`
+        : `あなたの解答: ${userRaw}`;
+
+      // 必須フィードバック表示（英語PINは7カテゴリ色分け）
+      $('ans-pin-en').innerHTML = colorizeEnglishIUPAC(state.problem.pinEn);
+      $('ans-pin-ja').textContent = state.problem.pinJa;
+      $('ans-alts').textContent = state.problem.alts.length > 0
+        ? state.problem.alts.join(' ／ ')
+        : '—';
+      $('ans-formula').innerHTML = state.problem.formula;
+
+      const diagBox = $('diagnosis-box');
+      const diagList = $('diagnosis-list');
+      if (res.status === 'wrong' && res.reasons.length > 0) {
+        diagList.innerHTML = res.reasons.map(r => `<li>${r}</li>`).join('');
+        diagBox.classList.remove('hidden');
+      } else {
+        diagBox.classList.add('hidden');
+      }
+
+      $('result-section').classList.remove('hidden');
+      $('btn-next').focus();
+    }
+
+    function updateStatsUI() {
+      $('stat-streak').textContent = state.stats.streak;
+      const rate = state.stats.total > 0 ? Math.round((state.stats.correct / state.stats.total) * 100) + '%' : '-';
+      $('stat-rate').textContent = rate;
+      $('stat-count').textContent = `(${state.stats.correct}/${state.stats.total})`;
+    }
+
+    function setActiveGroupBtn(selector, attr, val) {
+      document.querySelectorAll(selector).forEach(btn => {
+        const active = btn.getAttribute(attr) === val;
+        const baseCls = btn.className.split(' ')[0];
+        btn.className = `${baseCls} px-2.5 py-1.5 rounded-md font-medium ` +
+          (active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+      });
+    }
+
+    // =========================================================================
+    // 11. イベントリスナー
+    // =========================================================================
+    document.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.level = btn.dataset.level;
+        setActiveGroupBtn('.level-btn', 'data-level', state.level);
+        generateNewProblem();
+      });
+    });
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        setActiveGroupBtn('.mode-btn', 'data-mode', state.mode);
+        if (state.mode === 'auto') {
+          $('auto-ui').classList.remove('hidden');
+          $('free-ui').classList.add('hidden');
+          $('auto-input').focus();
+        } else {
+          $('auto-ui').classList.add('hidden');
+          $('free-ui').classList.remove('hidden');
+          $('free-input').focus();
+        }
+      });
+    });
+
+    document.querySelectorAll('.style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.style = btn.dataset.style;
+        setActiveGroupBtn('.style-btn', 'data-style', state.style);
+        renderSVG();
+      });
+    });
+
+    $('btn-toggle-chips').addEventListener('click', () => {
+      state.showChips = !state.showChips;
+      $('btn-toggle-chips').textContent = state.showChips ? '語彙チップを隠す' : '語彙チップを表示';
+      renderSuggestionsAndChips();
+      $('auto-input').focus();
+    });
+
+    $('btn-skip').addEventListener('click', generateNewProblem);
+    $('btn-next').addEventListener('click', generateNewProblem);
+    $('btn-submit-auto').addEventListener('click', submitAnswer);
+    $('btn-submit-free').addEventListener('click', submitAnswer);
+
+    $('btn-backspace').addEventListener('click', () => {
+      state.tokens.pop();
+      renderCombinedPreview();
+      $('auto-input').focus();
+    });
+
+    $('btn-clear').addEventListener('click', () => {
+      state.tokens = [];
+      $('auto-input').value = '';
+      renderCombinedPreview();
+      renderSuggestionsAndChips();
+      $('auto-input').focus();
+    });
+
+    $('vocab-chips').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-token]');
+      if (btn) commitToken(btn.dataset.token, btn.dataset.cat);
+    });
+
+    $('inline-suggestions').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-sug]');
+      if (btn) commitToken(btn.dataset.sug, btn.dataset.cat);
+    });
+
+    // 連続タイピングの自動分割・自動確定ハンドラ
+    $('auto-input').addEventListener('input', () => {
+      const raw = $('auto-input').value;
+      const { remaining, changed } = autoConsumeBuffer(raw);
+      if (changed) {
+        $('auto-input').value = remaining;
+        renderCombinedPreview();
+      }
+      state.selectedIdx = 0;
+      renderSuggestionsAndChips();
+    });
+
+    // 高速キーボード操作
+    $('auto-input').addEventListener('keydown', (e) => {
+      if (e.isComposing || state.answered) return;
+      const val = $('auto-input').value;
+
+      // 数字 '0'：直前トークンが '1' で入力欄が空なら '10' に合体
+      if (e.key === '0' && val === '' && state.tokens.length > 0 && state.tokens[state.tokens.length - 1].val === '1') {
+        e.preventDefault();
+        state.tokens[state.tokens.length - 1].val = '10';
+        renderCombinedPreview();
+        return;
+      }
+
+      // 数字 1〜9：入力欄が空なら即確定（1の後に0を押せば上の分岐で10になる）
+      if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (val.trim()) {
+          if (val.trim().toLowerCase() === 'e' && state.tokens.length > 0 && state.tokens[state.tokens.length - 1].cat === 'bond') {
+            $('auto-input').value = '';
+          } else if (state.suggestions.length > 0) {
+            const t = state.suggestions[state.selectedIdx];
+            state.tokens.push({ val: t.val, cat: t.cat });
+            $('auto-input').value = '';
+          }
+        }
+        commitToken(e.key, 'num');
+        return;
+      }
+
+      // Space / '-' / ',' で選択中候補を即確定
+      if ((e.key === ' ' || e.key === '-' || e.key === ',') && val.trim()) {
+        if (val.trim().toLowerCase() === 'e' && state.tokens.length > 0 && state.tokens[state.tokens.length - 1].cat === 'bond') {
+          e.preventDefault();
+          $('auto-input').value = '';
+          renderSuggestionsAndChips();
+          return;
+        }
+        if (state.suggestions.length > 0) {
+          e.preventDefault();
+          const t = state.suggestions[state.selectedIdx];
+          commitToken(t.val, t.cat);
+          return;
+        }
+      }
+
+      // Tab で候補確定
+      if (e.key === 'Tab') {
+        if (val.trim() && state.suggestions.length > 0) {
+          e.preventDefault();
+          const t = state.suggestions[state.selectedIdx];
+          commitToken(t.val, t.cat);
+        }
+        return;
+      }
+
+      // 矢印キーで候補移動
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        if (state.suggestions.length > 1) {
+          e.preventDefault();
+          state.selectedIdx = (state.selectedIdx + 1) % Math.min(8, state.suggestions.length);
+          renderSuggestionsAndChips();
+        }
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        if (state.suggestions.length > 1) {
+          e.preventDefault();
+          const maxN = Math.min(8, state.suggestions.length);
+          state.selectedIdx = (state.selectedIdx - 1 + maxN) % maxN;
+          renderSuggestionsAndChips();
+        }
+        return;
+      }
+
+      // Enter：入力文字があれば確定（余分な末尾 'e' なら解答送信）、空なら解答送信
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (val.trim()) {
+          if (val.trim().toLowerCase() === 'e' && state.tokens.length > 0 && state.tokens[state.tokens.length - 1].cat === 'bond') {
+            $('auto-input').value = '';
+            submitAnswer();
+          } else if (state.suggestions.length > 0) {
+            const t = state.suggestions[state.selectedIdx];
+            commitToken(t.val, t.cat);
+          }
+        } else if (state.tokens.length > 0) {
+          submitAnswer();
+        }
+        return;
+      }
+
+      // Backspace：入力欄が空なら直前のトークンを削除
+      if (e.key === 'Backspace' && val === '' && state.tokens.length > 0) {
+        e.preventDefault();
+        state.tokens.pop();
+        renderCombinedPreview();
+      }
+    });
+
+    $('free-input').addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitAnswer();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && state.answered && document.activeElement !== $('btn-next')) {
+        e.preventDefault();
+        generateNewProblem();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', generateNewProblem);
+  </script>
+</body>
+</html>
